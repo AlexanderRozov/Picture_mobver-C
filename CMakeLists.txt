@@ -19,8 +19,10 @@ set(PMV_VCPKG_TOOLCHAIN "")
 if(DEFINED CMAKE_TOOLCHAIN_FILE AND CMAKE_TOOLCHAIN_FILE AND
    NOT EXISTS "${CMAKE_TOOLCHAIN_FILE}")
     message(WARNING
-        "CMAKE_TOOLCHAIN_FILE is set to a missing file:\n"
-        "  ${CMAKE_TOOLCHAIN_FILE}\n"
+        "CMAKE_TOOLCHAIN_FILE is set to a missing file:
+"
+        "  ${CMAKE_TOOLCHAIN_FILE}
+"
         "Ignoring it and looking for vcpkg.")
     unset(CMAKE_TOOLCHAIN_FILE CACHE)
     unset(CMAKE_TOOLCHAIN_FILE)
@@ -56,10 +58,12 @@ if(WIN32 AND CMAKE_C_COMPILER_ID STREQUAL "GNU" AND
    DEFINED VCPKG_TARGET_TRIPLET AND VCPKG_TARGET_TRIPLET MATCHES "windows$")
     message(FATAL_ERROR
         "This profile uses MinGW with the MSVC vcpkg triplet "
-        "'${VCPKG_TARGET_TRIPLET}'.\n"
+        "'${VCPKG_TARGET_TRIPLET}'.
+"
         "In CLion: Settings → Build, Execution, Deployment → Toolchains → "
         "add Visual Studio and assign it to the CMake profile, or choose the "
-        "'clion-debug' / 'clion-release' preset.\n"
+        "'clion-debug' / 'clion-release' preset.
+"
         "Alternatively use the 'clion-mingw-debug' preset "
         "(x64-mingw-dynamic).")
 endif()
@@ -141,10 +145,13 @@ if(WIN32)
     add_executable(pmv_desktop WIN32
         src/ui/win32/main.c
         src/ui/nuklear/desktop_ui.c
+        src/ui/nuklear/library_gallery.c
+        src/library/stb_image_impl.c
     )
     target_include_directories(pmv_desktop PRIVATE
         src/ui/nuklear
         ${nuklear_SOURCE_DIR}
+        ${CMAKE_CURRENT_SOURCE_DIR}/third_party/stb
     )
     target_link_libraries(pmv_desktop PRIVATE
         PictureMobver::picturemobver
