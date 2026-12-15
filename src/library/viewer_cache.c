@@ -91,6 +91,7 @@ pmv_status pmv_viewer_cache_open(const char *database,const char *directory,uint
  if(sqlite3_open_v2(database,&cache->db,SQLITE_OPEN_READWRITE|SQLITE_OPEN_CREATE|SQLITE_OPEN_FULLMUTEX,NULL)!=SQLITE_OK){if(cache->db)sqlite3_close(cache->db);free(cache->directory);free(cache);return PMV_ERROR_STORAGE;}
  sqlite3_busy_timeout(cache->db,5000);
  if(exec_sql(cache->db,"PRAGMA journal_mode=WAL;")!=PMV_OK||exec_sql(cache->db,"PRAGMA synchronous=FULL;")!=PMV_OK||exec_sql(cache->db,schema)!=PMV_OK||exec_sql(cache->db,"UPDATE viewer_media_cache SET is_active=0;")!=PMV_OK){sqlite3_close(cache->db);free(cache->directory);free(cache);return PMV_ERROR_STORAGE;}
+ if(trim_cache(cache)!=PMV_OK){sqlite3_close(cache->db);free(cache->directory);free(cache);return PMV_ERROR_STORAGE;}
  *out=cache;return PMV_OK;
 }
 void pmv_viewer_cache_close(pmv_viewer_cache *cache){if(!cache)return;if(cache->db)sqlite3_close(cache->db);free(cache->directory);free(cache);}
