@@ -61,10 +61,13 @@ Win32 is the first GUI target. C# uses P/Invoke and Python uses ctypes. Image de
 - [x] Sorting by filename, size and modified time.
 - [x] SQLite file catalog with generation-based scan reconciliation.
 - [x] SHA-256 file fingerprints and exact duplicate group enumeration.
-- [x] Bounded SQLite thumbnail cache with a renderer callback and LRU eviction.
+- [x] 64-bit dHash fingerprints and Hamming-distance candidate search for visually similar images.
+- [x] Bounded SQLite thumbnail cache with LRU eviction and serialized cache operations.
+- [x] Built-in C thumbnail decoder/resizer/PNG renderer for JPEG, PNG, TGA, BMP, PSD, first-frame GIF, HDR and PNM.
 - [x] Persistent viewer-original cache, active-item pinning and cancellable staging callback for prefetch.
-- [ ] Built-in C image decoding/thumbnail renderer and perceptual duplicate detection.
-- [ ] Full sequential viewer state machine and provider-specific original/sample selection.
+- [x] Ordered viewer sequence API with current-item selection and configurable prefetch-ahead window.
+- [ ] Crop/rotation-aware perceptual matching and duplicate review UI.
+- [ ] Provider-specific original/sample selection and automatic cancellation of stale prefetch when navigation changes.
 - [ ] File move/copy, collision-safe naming and undo.
 - [ ] Manual retouch is outside the current work slice.
 
