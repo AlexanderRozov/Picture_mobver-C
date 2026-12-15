@@ -22,7 +22,7 @@ A built-in C thumbnail renderer now decodes JPEG, PNG, TGA, BMP, PSD, GIF first-
 ## Building on Windows
 
 Required:
-- Visual Studio 2022 with the **Desktop development with C++** workload (MSVC v143).
+- Visual Studio 2026 with the **Desktop development with C++** workload (MSVC v145 and the Visual Studio 2026 CMake component).
 - CMake available in the Visual Studio installation or on `PATH`.
 - vcpkg installed at `C:\\dev\\vcpkg`.
 
@@ -32,7 +32,7 @@ required for this repository.
 
 ### Build from Visual Studio
 
-Open `PictureMobver.slnx`. Select **Debug|x64** or **Release|x64**, then use **Build → Build
+The CMake preset uses the `Visual Studio 18 2026` generator. Open `PictureMobver.slnx`. Select **Debug|x64** or **Release|x64**, then use **Build → Build
 Solution** (Ctrl+Shift+B). The solution contains a Makefile-style Visual C++ project which
 runs the corresponding CMake configure preset and builds all CMake targets, including the
 test executables. The C17 library remains compiled by CMake; the wrapper does not compile C
