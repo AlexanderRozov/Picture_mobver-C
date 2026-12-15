@@ -2,6 +2,7 @@
 #include "stb_image.h"
 #include "stb_image_write.h"
 #include <stdint.h>
+#include <stdio.h>
 #include <stdlib.h>
 
 static void resize_rgba_bilinear(const unsigned char *source, int sw, int sh,
