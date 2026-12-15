@@ -95,7 +95,8 @@ static LRESULT CALLBACK window_proc(HWND window, UINT message, WPARAM wparam, LP
         PostQuitMessage(0);
         return 0;
     default:
-        pmv_desktop_ui_handle_event(window, message, wparam, lparam);
+        if (pmv_desktop_ui_handle_event(window, message, wparam, lparam))
+            return 0;
         break;
     }
     return DefWindowProcW(window, message, wparam, lparam);
