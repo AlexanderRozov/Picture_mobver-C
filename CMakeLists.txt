@@ -37,6 +37,16 @@ endif()
 
 project(PictureMobverC VERSION 0.1.0 LANGUAGES C)
 
+include(FetchContent)
+
+# Pin Nuklear to a known upstream revision. It is a C-only, immediate-mode UI.
+FetchContent_Declare(nuklear
+    GIT_REPOSITORY https://github.com/Immediate-Mode-UI/Nuklear.git
+    GIT_TAG acd3ad614309a78fede6b27c6de53ce76bcbd364
+    GIT_SHALLOW FALSE
+)
+FetchContent_MakeAvailable(nuklear)
+
 if(MSVC)
     add_compile_options(/experimental:c11atomics)
     add_compile_definitions(_CRT_SECURE_NO_WARNINGS)
@@ -128,8 +138,23 @@ else()
 endif()
 
 if(WIN32)
-    add_executable(pmv_desktop WIN32 src/ui/win32/main.c)
-    target_link_libraries(pmv_desktop PRIVATE PictureMobver::picturemobver comctl32)
+    add_executable(pmv_desktop WIN32
+        src/ui/win32/main.c
+        src/ui/nuklear/desktop_ui.c
+    )
+    target_include_directories(pmv_desktop PRIVATE
+        src/ui/nuklear
+        ${nuklear_SOURCE_DIR}
+        ${nuklear_SOURCE_DIR}/demo/gdi
+    )
+    target_link_libraries(pmv_desktop PRIVATE
+        PictureMobver::picturemobver
+        comctl32
+        gdi32
+        msimg32
+        shell32
+        ole32
+    )
     target_compile_definitions(pmv_desktop PRIVATE UNICODE _UNICODE)
     set_target_properties(pmv_desktop PROPERTIES
         OUTPUT_NAME "PictureMobver"
