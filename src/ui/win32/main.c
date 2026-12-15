@@ -260,8 +260,8 @@ int WINAPI wWinMain(HINSTANCE instance, HINSTANCE previous, PWSTR command_line, 
         DWORD temp_length = GetTempPathA((DWORD)sizeof(temp_path), temp_path);
         if (temp_length > 0 && temp_length < sizeof(temp_path)) {
             (void)snprintf(cache_root, sizeof(cache_root), "%sPictureMobverC", temp_path);
-            (void)snprintf(thumbnail_root, sizeof(thumbnail_root), "%s\\\\thumbnails", cache_root);
-            (void)snprintf(database_path, sizeof(database_path), "%s\\\\library-cache.sqlite", cache_root);
+            (void)snprintf(thumbnail_root, sizeof(thumbnail_root), "%s\\thumbnails", cache_root);
+            (void)snprintf(database_path, sizeof(database_path), "%s\\library-cache.sqlite", cache_root);
             (void)CreateDirectoryA(cache_root, NULL);
             (void)CreateDirectoryA(thumbnail_root, NULL);
             if (pmv_thumbnail_cache_open(database_path, thumbnail_root,
@@ -278,8 +278,10 @@ int WINAPI wWinMain(HINSTANCE instance, HINSTANCE previous, PWSTR command_line, 
     }
 
     if (!pmv_desktop_ui_initialize(window)) {
-        if (g_client)
+        if (g_client) {
             pmv_destroy(g_client);
+            g_client = NULL;
+        }
         DestroyWindow(window);
         return 1;
     }
