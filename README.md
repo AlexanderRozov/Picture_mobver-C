@@ -23,7 +23,7 @@ A built-in C thumbnail renderer now decodes JPEG, PNG, TGA, BMP, PSD, GIF first-
 
 Required:
 - Visual Studio 2022 with the **Desktop development with C++** workload (MSVC v143).
-- CMake and Ninja available in the Visual Studio installation or on `PATH`.
+- CMake available in the Visual Studio installation or on `PATH`.
 - vcpkg installed at `C:\\dev\\vcpkg`.
 
 The repository's vcpkg manifest installs libcurl, OpenSSL, and SQLite3. The preset points to
@@ -53,7 +53,7 @@ The same CMake presets can be used without opening Visual Studio:
 
 ```powershell
 cmake --preset windows-vcpkg
-cmake --build out/build/windows-vcpkg --parallel
+cmake --build out/build/windows-vcpkg --config Debug --parallel
 ctest --test-dir out/build/windows-vcpkg --output-on-failure
 ```
 
