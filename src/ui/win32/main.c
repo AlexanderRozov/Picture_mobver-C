@@ -109,7 +109,7 @@ static DWORD WINAPI scan_library_worker(LPVOID parameter)
     options.max_depth = 64;
 
     status = pmv_library_scan_directory(path, &options,
-        on_library_item, NULL, &count, NULL);
+        on_library_item, NULL, NULL, &count);
     g_files_found = count;
     if (status == PMV_OK) {
         g_scan_succeeded = 1;
