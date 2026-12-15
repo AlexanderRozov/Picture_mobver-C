@@ -16,7 +16,7 @@
 #include <unistd.h>
 #define pmv_rename(a,b) rename((a),(b))
 #endif
-struct pmv_thumbnail_cache{sqlite3 *db;char *directory;uint64_t capacity;};
+struct pmv_thumbnail_cache{sqlite3 *db;sqlite3_mutex *mutex;char *directory;uint64_t capacity;};
 static pmv_status exec_sql(sqlite3 *db,const char *sql){return sqlite3_exec(db,sql,NULL,NULL,NULL)==SQLITE_OK?PMV_OK:PMV_ERROR_STORAGE;}
 static char *duplicate_string(const char *value){size_t n=strlen(value)+1;char *copy=(char*)malloc(n);if(copy)memcpy(copy,value,n);return copy;}
 static pmv_status source_key(const char *path,uint32_t width,uint32_t height,char key[65]){
@@ -58,14 +58,14 @@ pmv_status pmv_thumbnail_cache_open(const char *database,const char *directory,u
  if(!database||!directory||!capacity||!out)return PMV_ERROR_INVALID_ARGUMENT;*out=NULL;
  cache=(pmv_thumbnail_cache*)calloc(1,sizeof(*cache));if(!cache)return PMV_ERROR_OUT_OF_MEMORY;
  cache->directory=duplicate_string(directory);cache->capacity=capacity;if(!cache->directory){free(cache);return PMV_ERROR_OUT_OF_MEMORY;}
- if(sqlite3_open_v2(database,&cache->db,SQLITE_OPEN_READWRITE|SQLITE_OPEN_CREATE|SQLITE_OPEN_FULLMUTEX,NULL)!=SQLITE_OK){if(cache->db)sqlite3_close(cache->db);free(cache->directory);free(cache);return PMV_ERROR_STORAGE;}
- sqlite3_busy_timeout(cache->db,5000);
+ if(sqlite3_open_v2(database,&cache->db,SQLITE_OPEN_READWRITE|SQLITE_OPEN_CREATE|SQLITE_OPEN_FULLMUTEX,NULL)!=SQLITE_OK){if(cache->db)sqlite3_close(cache->db);sqlite3_mutex_free(cache->mutex);free(cache->directory);free(cache);return PMV_ERROR_STORAGE;}
+ cache->mutex=sqlite3_mutex_alloc(SQLITE_MUTEX_RECURSIVE);if(!cache->mutex){sqlite3_close(cache->db);free(cache->directory);free(cache);return PMV_ERROR_OUT_OF_MEMORY;}\n sqlite3_busy_timeout(cache->db,5000);
  if(exec_sql(cache->db,"PRAGMA journal_mode=WAL;")!=PMV_OK||exec_sql(cache->db,"PRAGMA synchronous=FULL;")!=PMV_OK||exec_sql(cache->db,schema)!=PMV_OK){sqlite3_close(cache->db);free(cache->directory);free(cache);return PMV_ERROR_STORAGE;}
  if(trim_cache(cache)!=PMV_OK){sqlite3_close(cache->db);free(cache->directory);free(cache);return PMV_ERROR_STORAGE;}
  *out=cache;return PMV_OK;
 }
-void pmv_thumbnail_cache_close(pmv_thumbnail_cache *cache){if(!cache)return;if(cache->db)sqlite3_close(cache->db);free(cache->directory);free(cache);}
-pmv_status pmv_thumbnail_cache_get_or_create(pmv_thumbnail_cache *cache,const char *source,uint32_t width,uint32_t height,pmv_thumbnail_render_fn render,void *data,char *buffer,size_t capacity,size_t *required,uint8_t *hit){
+void pmv_thumbnail_cache_close(pmv_thumbnail_cache *cache){if(!cache)return;if(cache->db)sqlite3_close(cache->db);if(cache->mutex)sqlite3_mutex_free(cache->mutex);free(cache->directory);free(cache);}
+static pmv_status thumbnail_cache_get_or_create_impl(pmv_thumbnail_cache *cache,const char *source,uint32_t width,uint32_t height,pmv_thumbnail_render_fn render,void *data,char *buffer,size_t capacity,size_t *required,uint8_t *hit){
  char key[65];char *final_path,*temp_path;sqlite3_stmt *st=NULL;int rc;struct stat info;pmv_status status;uint8_t cache_hit=0;
  if(!cache||!source||!source[0]||!width||!height||!render||!required)return PMV_ERROR_INVALID_ARGUMENT;
  status=source_key(source,width,height,key);if(status!=PMV_OK)return status;
@@ -100,14 +100,28 @@ pmv_status pmv_thumbnail_cache_get_or_create(pmv_thumbnail_cache *cache,const ch
  if(hit)*hit=cache_hit;status=buffer&&capacity<*required?PMV_ERROR_LIMIT_EXCEEDED:PMV_OK;
  free(final_path);free(temp_path);return status;
 }
-pmv_status pmv_thumbnail_cache_clear(pmv_thumbnail_cache *cache){
+static pmv_status thumbnail_cache_clear_impl(pmv_thumbnail_cache *cache){
  sqlite3_stmt *st=NULL;int rc;if(!cache)return PMV_ERROR_INVALID_ARGUMENT;
  rc=sqlite3_prepare_v2(cache->db,"SELECT cache_path FROM thumbnail_cache;",-1,&st,NULL);
  if(rc==SQLITE_OK)while((rc=sqlite3_step(st))==SQLITE_ROW){const char *path=(const char*)sqlite3_column_text(st,0);if(path)remove(path);}
  sqlite3_finalize(st);if(rc!=SQLITE_DONE)return PMV_ERROR_STORAGE;return exec_sql(cache->db,"DELETE FROM thumbnail_cache;");
 }
-uint64_t pmv_thumbnail_cache_get_size(pmv_thumbnail_cache *cache){
+static uint64_t thumbnail_cache_get_size_impl(pmv_thumbnail_cache *cache){
  sqlite3_stmt *st=NULL;uint64_t size=0;int rc;if(!cache)return 0;
  rc=sqlite3_prepare_v2(cache->db,"SELECT COALESCE(SUM(byte_length),0) FROM thumbnail_cache;",-1,&st,NULL);
  if(rc==SQLITE_OK&&sqlite3_step(st)==SQLITE_ROW)size=(uint64_t)sqlite3_column_int64(st,0);sqlite3_finalize(st);return size;
+}
+
+pmv_status pmv_thumbnail_cache_get_or_create(pmv_thumbnail_cache *cache,const char *source,uint32_t width,uint32_t height,pmv_thumbnail_render_fn render,void *data,char *buffer,size_t capacity,size_t *required,uint8_t *hit){
+ pmv_status status;if(!cache)return PMV_ERROR_INVALID_ARGUMENT;sqlite3_mutex_enter(cache->mutex);
+ status=thumbnail_cache_get_or_create_impl(cache,source,width,height,render,data,buffer,capacity,required,hit);
+ sqlite3_mutex_leave(cache->mutex);return status;
+}
+pmv_status pmv_thumbnail_cache_clear(pmv_thumbnail_cache *cache){
+ pmv_status status;if(!cache)return PMV_ERROR_INVALID_ARGUMENT;sqlite3_mutex_enter(cache->mutex);
+ status=thumbnail_cache_clear_impl(cache);sqlite3_mutex_leave(cache->mutex);return status;
+}
+uint64_t pmv_thumbnail_cache_get_size(pmv_thumbnail_cache *cache){
+ uint64_t size;if(!cache)return 0;sqlite3_mutex_enter(cache->mutex);
+ size=thumbnail_cache_get_size_impl(cache);sqlite3_mutex_leave(cache->mutex);return size;
 }
