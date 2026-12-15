@@ -3,24 +3,88 @@
 #include <shlobj.h>
 #include <objbase.h>
 #include <stdint.h>
-#include <stdio.h>
+#include <stdio.h>\n#include <stdlib.h>
 #include <string.h>
 
 #include "picturemobver/pmv.h"
-#include "picturemobver/pmv_library.h"
+#include "picturemobver/pmv_library.h"\n#include "picturemobver/pmv_thumbnail.h"
 #include "desktop_ui.h"
 
 static pmv_client *g_client;
 static char g_library_path[1024];
 static char g_status_text[256] = "Engine initialized. Choose a local folder to begin.";
 static uint64_t g_files_found;
-static int g_scan_succeeded;
+static int g_scan_succeeded;\nstatic pmv_thumbnail_cache *g_thumbnail_cache;\nstatic pmv_desktop_library_item *g_library_items;\nstatic size_t g_library_item_count;\nstatic size_t g_library_item_capacity;
+
+static char *duplicate_string(const char *value)
+{
+    size_t length = strlen(value) + 1;
+    char *copy = (char *)malloc(length);
+    if (copy)
+        memcpy(copy, value, length);
+    return copy;
+}
+
+static void clear_library_items(void)
+{
+    size_t i;
+    for (i = 0; i < g_library_item_count; ++i) {
+        free((void *)g_library_items[i].file_path);
+        free((void *)g_library_items[i].thumbnail_path);
+    }
+    free(g_library_items);
+    g_library_items = NULL;
+    g_library_item_count = 0;
+    g_library_item_capacity = 0;
+}
 
 static int on_library_item(void *user_data, const pmv_library_item *item)
 {
-    uint64_t *count = (uint64_t *)user_data;
-    (void)item;
-    ++(*count);
+    char *thumbnail_path;
+    size_t required = 0;
+    pmv_status status;
+    (void)user_data;
+
+    if (!g_thumbnail_cache || !item || !item->full_path)
+        return 0;
+
+    status = pmv_thumbnail_cache_get_or_create(g_thumbnail_cache,
+        item->full_path, 192, 144, pmv_thumbnail_render_file, NULL,
+        NULL, 0, &required, NULL);
+    if (status != PMV_OK || !required)
+        return 1;
+
+    thumbnail_path = (char *)malloc(required);
+    if (!thumbnail_path)
+        return 0;
+    status = pmv_thumbnail_cache_get_or_create(g_thumbnail_cache,
+        item->full_path, 192, 144, pmv_thumbnail_render_file, NULL,
+        thumbnail_path, required, &required, NULL);
+    if (status != PMV_OK) {
+        free(thumbnail_path);
+        return 1;
+    }
+
+    if (g_library_item_count == g_library_item_capacity) {
+        size_t capacity = g_library_item_capacity ? g_library_item_capacity * 2 : 128;
+        pmv_desktop_library_item *items =
+            (pmv_desktop_library_item *)realloc(g_library_items,
+                capacity * sizeof(*items));
+        if (!items) {
+            free(thumbnail_path);
+            return 0;
+        }
+        g_library_items = items;
+        g_library_item_capacity = capacity;
+    }
+
+    g_library_items[g_library_item_count].file_path = duplicate_string(item->full_path);
+    g_library_items[g_library_item_count].thumbnail_path = thumbnail_path;
+    if (!g_library_items[g_library_item_count].file_path) {
+        free(thumbnail_path);
+        return 0;
+    }
+    ++g_library_item_count;
     return 1;
 }
 
@@ -133,7 +197,7 @@ int WINAPI wWinMain(HINSTANCE instance, HINSTANCE previous, PWSTR command_line, 
     if (!window)
         return 1;
 
-    pmv_config_init(&config);
+    {\n        char temp_path[MAX_PATH];\n        char cache_root[MAX_PATH];\n        char thumbnail_root[MAX_PATH];\n        char database_path[MAX_PATH];\n        DWORD temp_length = GetTempPathA((DWORD)sizeof(temp_path), temp_path);\n        if (temp_length > 0 && temp_length < sizeof(temp_path)) {\n            (void)snprintf(cache_root, sizeof(cache_root), "%sPictureMobverC", temp_path);\n            (void)snprintf(thumbnail_root, sizeof(thumbnail_root), "%s\\\\thumbnails", cache_root);\n            (void)snprintf(database_path, sizeof(database_path), "%s\\\\library-cache.sqlite", cache_root);\n            (void)CreateDirectoryA(cache_root, NULL);\n            (void)CreateDirectoryA(thumbnail_root, NULL);\n            if (pmv_thumbnail_cache_open(database_path, thumbnail_root,\n                512ULL * 1024ULL * 1024ULL, &g_thumbnail_cache) != PMV_OK)\n                g_thumbnail_cache = NULL;\n        }\n    }\n\n    pmv_config_init(&config);
     status = pmv_create(&config, &g_client);
     if (status != PMV_OK) {
         (void)snprintf(g_status_text, sizeof(g_status_text),
@@ -166,7 +230,7 @@ int WINAPI wWinMain(HINSTANCE instance, HINSTANCE previous, PWSTR command_line, 
         ui_status.library_path = g_library_path[0] ? g_library_path : NULL;
         ui_status.status_text = g_status_text;
         ui_status.files_found = g_files_found;
-        ui_status.scan_succeeded = g_scan_succeeded;
+        ui_status.scan_succeeded = g_scan_succeeded;\n        ui_status.library_items = g_library_items;\n        ui_status.library_item_count = g_library_item_count;
         pmv_desktop_ui_render(&ui_status, scan_local_folder, NULL);
         Sleep(16);
     }
