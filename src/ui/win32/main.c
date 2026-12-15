@@ -84,17 +84,8 @@ static void scan_local_folder(void *user_data)
 static LRESULT CALLBACK window_proc(HWND window, UINT message, WPARAM wparam, LPARAM lparam)
 {
     switch (message) {
-    case WM_SIZE:
-        InvalidateRect(window, NULL, FALSE);
-        return 0;
     case WM_ERASEBKGND:
         return 1;
-    case WM_PAINT: {
-        PAINTSTRUCT paint;
-        BeginPaint(window, &paint);
-        EndPaint(window, &paint);
-        return 0;
-    }
     case WM_DESTROY:
         pmv_desktop_ui_shutdown();
         if (g_client) {
@@ -162,6 +153,7 @@ int WINAPI wWinMain(HINSTANCE instance, HINSTANCE previous, PWSTR command_line, 
     ui_status.status_text = g_status_text;
 
     while (1) {
+        pmv_desktop_ui_begin_input();
         while (PeekMessageW(&message, NULL, 0, 0, PM_REMOVE)) {
             if (message.message == WM_QUIT)
                 goto shutdown;
@@ -169,6 +161,7 @@ int WINAPI wWinMain(HINSTANCE instance, HINSTANCE previous, PWSTR command_line, 
             DispatchMessageW(&message);
         }
 
+        pmv_desktop_ui_end_input();
         ui_status.library_path = g_library_path[0] ? g_library_path : NULL;
         ui_status.status_text = g_status_text;
         ui_status.files_found = g_files_found;
