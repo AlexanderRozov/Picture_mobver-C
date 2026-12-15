@@ -33,6 +33,7 @@ typedef struct pmv_vertex {
     nk_byte color[4];
 } pmv_vertex;
 
+static struct nk_context g_context_storage;
 static struct nk_context *g_context;
 static struct nk_font_atlas g_font_atlas;
 static struct nk_buffer g_commands;
@@ -282,9 +283,7 @@ int pmv_desktop_ui_initialize(HWND window)
     if (!initialize_opengl(window))
         return 0;
 
-    g_context = nk_malloc(sizeof(*g_context));
-    if (!g_context)
-        return 0;
+    g_context = &g_context_storage;
     nk_init_default(g_context, NULL);
 
     nk_font_atlas_init_default(&g_font_atlas);
