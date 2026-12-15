@@ -1,4 +1,4 @@
-cmake_minimum_required(VERSION 3.20)
+cmake_minimum_required(VERSION 3.21)
 
 # Prefer vcpkg when it is installed, without requiring it for users who
 # provide dependencies through their system package manager.
