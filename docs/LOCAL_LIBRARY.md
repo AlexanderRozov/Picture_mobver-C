@@ -1,7 +1,7 @@
 # Local Library C API
 
 ## Scanner and index
-The scanner API streams directory records. The SQLite catalog stores path, size, modification time and SHA-256. Generation-based scans remove stale rows only after a complete error-free scan. Cancellation or storage failure rolls back the scan transaction. Exact duplicate enumeration returns each file with its SHA-256 and group size.
+The scanner API streams directory records. The SQLite catalog stores path, size, modification time and SHA-256. Generation-based scans remove stale rows only after a complete error-free scan. Cancellation or storage failure rolls back the scan transaction. Exact duplicate enumeration returns each file with its SHA-256 and group size. The index also stores a 64-bit difference hash (dHash) for supported raster images; `pmv_library_index_visit_similar` returns other images within a configurable Hamming distance from a reference image. This is a candidate-finding aid, not a definitive visual-equivalence test.
 
 ## Filtering and sorting
 Query terms are ANDed. Quoted phrases remain one term and a leading minus negates a term. Prefixes supported are name:, ext:, local:, source: and tag:. Plain terms search file names and tag names. Included tag filters are ANDed; excluded tag filters are ORed. local: matches user-assigned tags; source: matches provider-origin tag names or provider IDs. Sorting is in-place and stable for name, size and modification time.
