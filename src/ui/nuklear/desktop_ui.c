@@ -122,7 +122,7 @@ static void draw_sidebar(float height)
 static void draw_header(float width)
 {
     if (nk_begin(g_context, "TopBar", nk_rect(224, 0, width - 224, 68),
-        NK_WINDOW_NO_SCROLLBAR | NK_WINDOW_BACKGROUND)) {
+        (nk_flags)(NK_WINDOW_NO_SCROLLBAR | NK_WINDOW_BACKGROUND))) {
         nk_layout_row_dynamic(g_context, 28, 1);
         nk_label(g_context, "PictureMobver", NK_TEXT_LEFT);
         nk_layout_row_dynamic(g_context, 20, 1);
@@ -492,7 +492,7 @@ void pmv_desktop_ui_render(const pmv_desktop_ui_status *status,
     draw_header(width);
 
     if (nk_begin(g_context, "Workspace", nk_rect(224, 68, width - 224, height - 68),
-        NK_WINDOW_NO_SCROLLBAR | NK_WINDOW_BACKGROUND)) {
+        (nk_flags)(NK_WINDOW_NO_SCROLLBAR | NK_WINDOW_BACKGROUND))) {
         nk_layout_row_dynamic(g_context, height - 92, 1);
         if (nk_group_begin(g_context, "WorkspaceContent", (nk_flags)NK_WINDOW_NO_SCROLLBAR)) {
             nk_layout_row_dynamic(g_context, 1, 1);
