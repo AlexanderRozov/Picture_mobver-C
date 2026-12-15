@@ -110,11 +110,12 @@ static DWORD WINAPI scan_library_worker(LPVOID parameter)
 
     status = pmv_library_scan_directory(path, &options,
         on_library_item, NULL, &count, NULL);
-    g_files_found = g_library_item_count;
+    g_files_found = count;
     if (status == PMV_OK) {
         g_scan_succeeded = 1;
         (void)snprintf(g_status_text, sizeof(g_status_text),
-            "Loaded %llu images and generated thumbnails.",
+            "Scanned %llu images; %llu thumbnails are ready.",
+            (unsigned long long)count,
             (unsigned long long)g_library_item_count);
     } else {
         g_scan_succeeded = 0;
