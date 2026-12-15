@@ -160,8 +160,10 @@ void pmv_library_gallery_draw(struct nk_context *context,
 
     nk_layout_row_dynamic(context, 32, 3);
     if (nk_button_label(context, "Previous") && g_page_index > 0) {
-        g_page_index = g_page_index >= PMV_GALLERY_PAGE_SIZE ?
+        size_t next_page = g_page_index >= PMV_GALLERY_PAGE_SIZE ?
             g_page_index - PMV_GALLERY_PAGE_SIZE : 0;
+        pmv_library_gallery_reset();
+        g_page_index = next_page;
         *selected_index = (int)g_page_index;
     }
     {
@@ -172,7 +174,9 @@ void pmv_library_gallery_draw(struct nk_context *context,
         nk_label(context, page_text, NK_TEXT_CENTERED);
     }
     if (nk_button_label(context, "Next") && page_end < count) {
-        g_page_index += PMV_GALLERY_PAGE_SIZE;
+        size_t next_page = g_page_index + PMV_GALLERY_PAGE_SIZE;
+        pmv_library_gallery_reset();
+        g_page_index = next_page;
         *selected_index = (int)g_page_index;
     }
 
@@ -185,7 +189,12 @@ void pmv_library_gallery_draw(struct nk_context *context,
             {
                 pmv_gallery_texture *texture = load_texture(items[item_index].thumbnail_path);
                 if (texture) {
-                    struct nk_image image = make_image(texture->texture, 112, 104);
+                    float scale_x = 112.0f / (float)texture->width;
+                    float scale_y = 104.0f / (float)texture->height;
+                    float scale = scale_x < scale_y ? scale_x : scale_y;
+                    unsigned short image_width = (unsigned short)((float)texture->width * scale);
+                    unsigned short image_height = (unsigned short)((float)texture->height * scale);
+                    struct nk_image image = make_image(texture->texture, image_width, image_height);
                     if (nk_button_image(context, image))
                         *selected_index = (int)item_index;
                 } else {
@@ -203,8 +212,11 @@ void pmv_library_gallery_draw(struct nk_context *context,
         nk_layout_row_dynamic(context, 24, 1);
         nk_label(context, selected->file_path, NK_TEXT_LEFT);
         if (texture) {
-            unsigned short preview_width = (unsigned short)(texture->width > 720 ? 720 : texture->width);
-            unsigned short preview_height = (unsigned short)(texture->height > 520 ? 520 : texture->height);
+            float scale_x = 720.0f / (float)texture->width;
+            float scale_y = 520.0f / (float)texture->height;
+            float scale = scale_x < scale_y ? scale_x : scale_y;
+            unsigned short preview_width = (unsigned short)((float)texture->width * scale);
+            unsigned short preview_height = (unsigned short)((float)texture->height * scale);
             nk_layout_row_dynamic(context, (float)preview_height + 8.0f, 1);
             nk_image(context, make_image(texture->texture, preview_width, preview_height));
         }
