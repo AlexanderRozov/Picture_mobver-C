@@ -21,6 +21,7 @@ static pmv_thumbnail_cache *g_thumbnail_cache;
 static pmv_desktop_library_item *g_library_items;
 static size_t g_library_item_count;
 static size_t g_library_item_capacity;
+static volatile LONG64 g_thumbnail_failure_count;
 static HANDLE g_scan_thread;
 static volatile LONG g_scan_active;
 
@@ -59,8 +60,10 @@ static int on_library_item(void *user_data, const pmv_library_item *item)
     status = pmv_thumbnail_cache_get_or_create(g_thumbnail_cache,
         item->full_path, 192, 144, pmv_thumbnail_render_file, NULL,
         NULL, 0, &required, NULL);
-    if (status != PMV_OK || !required)
+    if (status != PMV_OK || !required) {
+        InterlockedIncrement64(&g_thumbnail_failure_count);
         return 1;
+    }
 
     thumbnail_path = (char *)malloc(required);
     if (!thumbnail_path)
@@ -70,6 +73,7 @@ static int on_library_item(void *user_data, const pmv_library_item *item)
         thumbnail_path, required, &required, NULL);
     if (status != PMV_OK) {
         free(thumbnail_path);
+        InterlockedIncrement64(&g_thumbnail_failure_count);
         return 1;
     }
 
@@ -114,9 +118,10 @@ static DWORD WINAPI scan_library_worker(LPVOID parameter)
     if (status == PMV_OK) {
         g_scan_succeeded = 1;
         (void)snprintf(g_status_text, sizeof(g_status_text),
-            "Scanned %llu images; %llu thumbnails are ready.",
+            "Scanned %llu images; %llu thumbnails ready; %llu failed.",
             (unsigned long long)count,
-            (unsigned long long)g_library_item_count);
+            (unsigned long long)g_library_item_count,
+            (unsigned long long)g_thumbnail_failure_count);
     } else {
         g_scan_succeeded = 0;
         (void)snprintf(g_status_text, sizeof(g_status_text),
@@ -180,6 +185,7 @@ static void scan_local_folder(void *user_data)
     pmv_desktop_ui_reset_gallery();
     clear_library_items();
     g_files_found = 0;
+    InterlockedExchange64(&g_thumbnail_failure_count, 0);
     g_scan_succeeded = 0;
     (void)snprintf(g_status_text, sizeof(g_status_text),
         "Scanning folder and generating thumbnails...");
@@ -266,14 +272,30 @@ int WINAPI wWinMain(HINSTANCE instance, HINSTANCE previous, PWSTR command_line, 
         char database_path[MAX_PATH];
         DWORD temp_length = GetTempPathA((DWORD)sizeof(temp_path), temp_path);
         if (temp_length > 0 && temp_length < sizeof(temp_path)) {
+            DWORD attributes;
             (void)snprintf(cache_root, sizeof(cache_root), "%sPictureMobverC", temp_path);
             (void)snprintf(thumbnail_root, sizeof(thumbnail_root), "%s\\thumbnails", cache_root);
             (void)snprintf(database_path, sizeof(database_path), "%s\\library-cache.sqlite", cache_root);
-            (void)CreateDirectoryA(cache_root, NULL);
-            (void)CreateDirectoryA(thumbnail_root, NULL);
-            if (pmv_thumbnail_cache_open(database_path, thumbnail_root,
-                512ULL * 1024ULL * 1024ULL, &g_thumbnail_cache) != PMV_OK)
-                g_thumbnail_cache = NULL;
+            if (!CreateDirectoryA(cache_root, NULL) && GetLastError() != ERROR_ALREADY_EXISTS) {
+                (void)snprintf(g_status_text, sizeof(g_status_text),
+                    "Cannot create thumbnail cache directory (error %lu).", (unsigned long)GetLastError());
+            } else if (!CreateDirectoryA(thumbnail_root, NULL) && GetLastError() != ERROR_ALREADY_EXISTS) {
+                (void)snprintf(g_status_text, sizeof(g_status_text),
+                    "Cannot create thumbnail directory (error %lu).", (unsigned long)GetLastError());
+            } else {
+                attributes = GetFileAttributesA(thumbnail_root);
+                if (attributes == INVALID_FILE_ATTRIBUTES || !(attributes & FILE_ATTRIBUTE_DIRECTORY)) {
+                    (void)snprintf(g_status_text, sizeof(g_status_text),
+                        "Thumbnail cache path is not a directory.");
+                } else if (pmv_thumbnail_cache_open(database_path, thumbnail_root,
+                    512ULL * 1024ULL * 1024ULL, &g_thumbnail_cache) != PMV_OK) {
+                    (void)snprintf(g_status_text, sizeof(g_status_text),
+                        "Cannot initialize the thumbnail cache database.");
+                }
+            }
+        } else {
+            (void)snprintf(g_status_text, sizeof(g_status_text),
+                "Cannot resolve the Windows temporary directory.");
         }
     }
 
