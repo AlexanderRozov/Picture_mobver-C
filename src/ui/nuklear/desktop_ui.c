@@ -98,11 +98,11 @@ static void draw_navigation_item(const char *label, pmv_desktop_page page)
 static void draw_sidebar(float height)
 {
     if (nk_begin(g_context, "Sidebar", nk_rect(0, 0, 224, height),
-        NK_WINDOW_NO_SCROLLBAR | NK_WINDOW_BACKGROUND)) {
+        (nk_flags)(NK_WINDOW_NO_SCROLLBAR | NK_WINDOW_BACKGROUND))) {
         nk_layout_row_dynamic(g_context, 38, 1);
         nk_label(g_context, "PICTUREMOBVER", NK_TEXT_LEFT);
         nk_layout_row_dynamic(g_context, 22, 1);
-        nk_label_colored(g_context, "C17 DESKTOP", nk_rgb(120, 169, 230), NK_TEXT_LEFT);
+        nk_label_colored(g_context, "C17 DESKTOP", NK_TEXT_LEFT, nk_rgb(120, 169, 230));
         nk_spacing(g_context, 1);
         nk_layout_row_dynamic(g_context, 32, 1);
         draw_navigation_item("Overview", PMV_PAGE_OVERVIEW);
@@ -114,7 +114,7 @@ static void draw_sidebar(float height)
         nk_layout_row_dynamic(g_context, 32, 1);
         draw_navigation_item("Settings", PMV_PAGE_SETTINGS);
         nk_layout_row_dynamic(g_context, 24, 1);
-        nk_label_colored(g_context, "Native UI  |  Nuklear", nk_rgb(130, 143, 164), NK_TEXT_LEFT);
+        nk_label_colored(g_context, "Native UI  |  Nuklear", NK_TEXT_LEFT, nk_rgb(130, 143, 164));
     }
     nk_end(g_context);
 }
@@ -126,20 +126,20 @@ static void draw_header(float width)
         nk_layout_row_dynamic(g_context, 28, 1);
         nk_label(g_context, "PictureMobver", NK_TEXT_LEFT);
         nk_layout_row_dynamic(g_context, 20, 1);
-        nk_label_colored(g_context, "Native Windows desktop application", nk_rgb(139, 151, 171), NK_TEXT_LEFT);
+        nk_label_colored(g_context, "Native Windows desktop application", NK_TEXT_LEFT, nk_rgb(139, 151, 171));
     }
     nk_end(g_context);
 }
 
 static void draw_metric(const char *title, const char *value, const char *description)
 {
-    if (nk_group_begin(g_context, title, NK_WINDOW_BORDER)) {
+    if (nk_group_begin(g_context, title, (nk_flags)NK_WINDOW_BORDER)) {
         nk_layout_row_dynamic(g_context, 22, 1);
-        nk_label_colored(g_context, title, nk_rgb(145, 160, 184), NK_TEXT_LEFT);
+        nk_label_colored(g_context, title, NK_TEXT_LEFT, nk_rgb(145, 160, 184));
         nk_layout_row_dynamic(g_context, 34, 1);
         nk_label(g_context, value, NK_TEXT_LEFT);
         nk_layout_row_dynamic(g_context, 20, 1);
-        nk_label_colored(g_context, description, nk_rgb(125, 139, 159), NK_TEXT_LEFT);
+        nk_label_colored(g_context, description, NK_TEXT_LEFT, nk_rgb(125, 139, 159));
         nk_group_end(g_context);
     }
 }
@@ -155,7 +155,7 @@ static void draw_overview(const pmv_desktop_ui_status *status, pmv_desktop_scan_
     nk_layout_row_dynamic(g_context, 34, 1);
     nk_label(g_context, "Overview", NK_TEXT_LEFT);
     nk_layout_row_dynamic(g_context, 22, 1);
-    nk_label_colored(g_context, "Your local image workspace", nk_rgb(139, 151, 171), NK_TEXT_LEFT);
+    nk_label_colored(g_context, "Your local image workspace", NK_TEXT_LEFT, nk_rgb(139, 151, 171));
 
     nk_layout_row_dynamic(g_context, 104, 3);
     draw_metric("LIBRARY ITEMS", count_text, "Indexed in this session");
@@ -173,10 +173,9 @@ static void draw_overview(const pmv_desktop_ui_status *status, pmv_desktop_scan_
     nk_layout_row_dynamic(g_context, 26, 1);
     nk_label(g_context, "Recent activity", NK_TEXT_LEFT);
     nk_layout_row_dynamic(g_context, 54, 1);
-    nk_group_begin(g_context, "Activity", NK_WINDOW_BORDER);
+    nk_group_begin(g_context, "Activity", (nk_flags)NK_WINDOW_BORDER);
     nk_layout_row_dynamic(g_context, 22, 1);
-    nk_label_colored(g_context, status && status->status_text ? status->status_text : "Application initialized.",
-        status && status->scan_succeeded ? nk_rgb(111, 190, 145) : nk_rgb(166, 178, 197), NK_TEXT_LEFT);
+    nk_label_colored(g_context, status && status->status_text ? status->status_text : "Application initialized.", NK_TEXT_LEFT, status && status->scan_succeeded ? nk_rgb(111, 190, 145) : nk_rgb(166, 178, 197));
     nk_layout_row_dynamic(g_context, 22, 1);
     nk_label(g_context, path, NK_TEXT_LEFT);
     nk_group_end(g_context);
@@ -191,29 +190,27 @@ static void draw_library(const pmv_desktop_ui_status *status, pmv_desktop_scan_f
     nk_layout_row_dynamic(g_context, 34, 1);
     nk_label(g_context, "Local Library", NK_TEXT_LEFT);
     nk_layout_row_dynamic(g_context, 22, 1);
-    nk_label_colored(g_context, "Browse and index images stored on your computer.", nk_rgb(139, 151, 171), NK_TEXT_LEFT);
+    nk_label_colored(g_context, "Browse and index images stored on your computer.", NK_TEXT_LEFT, nk_rgb(139, 151, 171));
     nk_layout_row_dynamic(g_context, 38, 2);
     if (nk_button_label(g_context, "Choose folder and scan") && on_scan)
         on_scan(user_data);
     nk_label(g_context, count_text, NK_TEXT_RIGHT);
 
     nk_layout_row_dynamic(g_context, 64, 1);
-    nk_group_begin(g_context, "Selected folder", NK_WINDOW_BORDER);
+    nk_group_begin(g_context, "Selected folder", (nk_flags)NK_WINDOW_BORDER);
     nk_layout_row_dynamic(g_context, 22, 1);
     nk_label(g_context, status && status->library_path ? status->library_path : "Choose a folder to start scanning.",
         NK_TEXT_LEFT);
     nk_layout_row_dynamic(g_context, 22, 1);
-    nk_label_colored(g_context, status && status->status_text ? status->status_text : "No scan has been started.",
-        status && status->scan_succeeded ? nk_rgb(111, 190, 145) : nk_rgb(166, 178, 197), NK_TEXT_LEFT);
+    nk_label_colored(g_context, status && status->status_text ? status->status_text : "No scan has been started.", NK_TEXT_LEFT, status && status->scan_succeeded ? nk_rgb(111, 190, 145) : nk_rgb(166, 178, 197));
     nk_group_end(g_context);
 
     nk_layout_row_dynamic(g_context, 26, 1);
     nk_label(g_context, "Image grid", NK_TEXT_LEFT);
     nk_layout_row_dynamic(g_context, 120, 1);
-    nk_group_begin(g_context, "LibraryGrid", NK_WINDOW_BORDER);
+    nk_group_begin(g_context, "LibraryGrid", (nk_flags)NK_WINDOW_BORDER);
     nk_layout_row_dynamic(g_context, 26, 1);
-    nk_label_colored(g_context, "The thumbnail grid will be connected to the library index in the next UI milestone.",
-        nk_rgb(139, 151, 171), NK_TEXT_LEFT);
+    nk_label_colored(g_context, "The thumbnail grid will be connected to the library index in the next UI milestone.", NK_TEXT_LEFT, nk_rgb(139, 151, 171));
     nk_group_end(g_context);
 }
 
@@ -222,12 +219,11 @@ static void draw_placeholder(const char *title, const char *description)
     nk_layout_row_dynamic(g_context, 34, 1);
     nk_label(g_context, title, NK_TEXT_LEFT);
     nk_layout_row_dynamic(g_context, 22, 1);
-    nk_label_colored(g_context, description, nk_rgb(139, 151, 171), NK_TEXT_LEFT);
+    nk_label_colored(g_context, description, NK_TEXT_LEFT, nk_rgb(139, 151, 171));
     nk_layout_row_dynamic(g_context, 120, 1);
-    nk_group_begin(g_context, "ComingSoon", NK_WINDOW_BORDER);
+    nk_group_begin(g_context, "ComingSoon", (nk_flags)NK_WINDOW_BORDER);
     nk_layout_row_dynamic(g_context, 28, 1);
-    nk_label_colored(g_context, "This workspace is reserved for the native C implementation.",
-        nk_rgb(166, 178, 197), NK_TEXT_LEFT);
+    nk_label_colored(g_context, "This workspace is reserved for the native C implementation.", NK_TEXT_LEFT, nk_rgb(166, 178, 197));
     nk_group_end(g_context);
 }
 
@@ -498,7 +494,7 @@ void pmv_desktop_ui_render(const pmv_desktop_ui_status *status,
     if (nk_begin(g_context, "Workspace", nk_rect(224, 68, width - 224, height - 68),
         NK_WINDOW_NO_SCROLLBAR | NK_WINDOW_BACKGROUND)) {
         nk_layout_row_dynamic(g_context, height - 92, 1);
-        if (nk_group_begin(g_context, "WorkspaceContent", NK_WINDOW_NO_SCROLLBAR)) {
+        if (nk_group_begin(g_context, "WorkspaceContent", (nk_flags)NK_WINDOW_NO_SCROLLBAR)) {
             nk_layout_row_dynamic(g_context, 1, 1);
             switch (g_page) {
             case PMV_PAGE_OVERVIEW:
