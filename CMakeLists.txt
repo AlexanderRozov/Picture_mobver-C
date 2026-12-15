@@ -13,7 +13,8 @@ set(CMAKE_C_STANDARD_REQUIRED ON)
 set(CMAKE_C_EXTENSIONS OFF)
 
 set(PMV_SOURCES src/core/client.c src/core/status.c
-    src/core/provider_registry.c src/core/failure.c src/network/http_client.c src/storage/sqlite_queue.c)
+    src/core/provider_registry.c src/core/failure.c src/network/http_client.c
+    src/storage/sqlite_queue.c src/storage/sqlite_tags.c)
 
 if(PMV_BUILD_SHARED)
     add_library(picturemobver SHARED ${PMV_SOURCES})
@@ -50,4 +51,8 @@ if(PMV_BUILD_TESTS)
     add_executable(pmv_queue_tests tests/core/test_queue.c)
     target_link_libraries(pmv_queue_tests PRIVATE PictureMobver::picturemobver)
     add_test(NAME pmv_queue_tests COMMAND pmv_queue_tests)
+
+    add_executable(pmv_tag_tests tests/core/test_tags.c)
+    target_link_libraries(pmv_tag_tests PRIVATE PictureMobver::picturemobver)
+    add_test(NAME pmv_tag_tests COMMAND pmv_tag_tests)
 endif()

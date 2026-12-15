@@ -38,14 +38,16 @@ The repository foundation is in place:
 - provider-neutral gallery/search models and capability flags;
 - provider registration, metadata enumeration, search, tag-suggestion, viewer-media and download callback dispatch;
 - shared transient/rate-limited/missing/rejected/local-I/O failure categories and Retry-After handling;
+- SQLite persistent download queue with duplicate suppression and restart recovery;
+- SQLite local tag assignments with separate local/provider provenance, exact-source removal and local-only clearing;
 - provider compatibility matrix and memory-ownership rules;
 - porting scope, ABI rules and migration milestones.
 
-Provider model and contract foundations are implemented; concrete provider adapters and HTTP transport are not implemented yet. See [docs/PORTING_PLAN.md](docs/PORTING_PLAN.md), [docs/PROVIDER_CONTRACTS.md](docs/PROVIDER_CONTRACTS.md), [docs/HTTP.md](docs/HTTP.md) and [docs/ABI.md](docs/ABI.md).
+The local tag store is the first Local Library persistence component; folder scanning, preview decoding, sorting/move/undo, duplicate review, viewer sessions and manual retouch are not yet ported. Concrete provider adapters and the streaming download engine are also not implemented yet. See [docs/PORTING_PLAN.md](docs/PORTING_PLAN.md), [docs/PROVIDER_CONTRACTS.md](docs/PROVIDER_CONTRACTS.md), [docs/HTTP.md](docs/HTTP.md), [docs/QUEUE.md](docs/QUEUE.md) and [docs/ABI.md](docs/ABI.md).
 
 ## Build
 
-Requirements: CMake 3.20+, a C17 compiler, libcurl and platform thread support.
+Requirements: CMake 3.20+, a C17 compiler, libcurl, SQLite and platform thread support.
 
 ```sh
 cmake -S . -B build -DPMV_BUILD_TESTS=ON -DCMAKE_TOOLCHAIN_FILE=<path-to-vcpkg>/scripts/buildsystems/vcpkg.cmake
@@ -60,7 +62,11 @@ cmake -S . -B build-static -DPMV_BUILD_SHARED=OFF
 cmake --build build-static --config Release
 ```
 
-
 ## Persistent queue foundation
 
 The SQLite-backed queue API is available in `picturemobver/pmv_queue.h`. It provides idempotent enqueue, transactional item claiming, retry/permanent-failure transitions, completion recording, status counts and restart recovery. See [docs/QUEUE.md](docs/QUEUE.md). The queue is the persistence primitive; the streaming download engine and three-lane scheduler are still being ported.
+
+## Local tag persistence
+
+The SQLite-backed tag store is available in `picturemobver/pmv_tags.h`. Local and provider tags are stored separately; clearing local tags does not affect provider metadata. See [docs/TAGS.md](docs/TAGS.md).
+```

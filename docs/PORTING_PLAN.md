@@ -1,7 +1,6 @@
 # PictureMobver C — Porting plan
 
 ## Scope
-
 Port the functionality that already exists in the C# PictureMobver application. This is a compatibility port, not a product redesign. Do not remove existing features merely to make the first C release smaller.
 
 Included:
@@ -23,8 +22,6 @@ Excluded:
 - image generation and generative AI;
 - new AI workflows and Character Studio / MindReflections;
 - new product features that do not exist in the current C# application.
-
-Existing limitations are part of the compatibility baseline too. For example, do not add animated GIF playback if the source application currently displays only a decoded frame.
 
 ## Compatibility rules
 
@@ -64,20 +61,23 @@ This inventory is a checklist, not a claim that these adapters have already been
 ## Architecture
 
 ```text
-Desktop UI / CLI / language binding
-              |
-          Public C ABI
-              |
-       PictureMobver Core
-       |       |       |
-   Providers Downloads Storage
-       |       |       |
-   HTTP/TLS  Filesystem SQLite
+Win32 desktop GUI (C) / CLI / C# / Python clients
+                       |
+                   Public C ABI
+                       |
+                PictureMobver Core (C17)
+          |              |              |
+       Providers       Media         Storage
+          |              |              |
+        HTTP       Image codecs       SQLite
+                       |
+              Local library / viewer
+              Manual retouch pipeline
 ```
 
-Core owns provider-neutral models, search orchestration, workflow state and download policy. Provider adapters own site-specific HTTP and parsing. Separate C modules own local catalog/sorting and manual retouch processing. The desktop UI owns presentation and browser integration for WebView-based providers.
+The GUI host is Win32 for the first desktop target: it is native, has a C API and requires no C++ runtime. UI code remains a thin client of the same public C ABI used by language bindings. The engine remains UI-framework independent. The first managed binding is C# P/Invoke; Python uses ctypes. A second GUI toolkit is not introduced until there is a concrete non-Windows target to support.
 
-The C-only requirement applies to the implementation and dependencies: do not pull in C++ libraries such as the C++ OpenCV API just to reproduce an existing feature. Select C libraries or implement the required bounded functionality in C, and document any unavoidable platform-specific backend behind a C ABI.
+The C-only requirement applies to implementation and dependencies. Do not pull in C++ libraries such as OpenCV's C++ API. Image decoding and pixel processing must use C libraries or project-owned C code behind the C ABI. The current C# retouch baseline uses OpenCV Telea and Navier–Stokes; matching those algorithms is a dedicated porting task, not a reason to add a C++ dependency.
 
 ## Milestones
 
@@ -122,7 +122,9 @@ The C-only requirement applies to the implementation and dependencies: do not pu
 - [ ] Port recursive folder scanning and streaming result batches.
 - [ ] Port bounded preview decoding, thumbnail generation and cache behavior for supported formats.
 - [ ] Port local navigation, sorting, move/copy, collision-safe naming and undo.
-- [ ] Port Local Library tags, positive/negative filtering and duplicate-review behavior.
+- [x] Add SQLite tag-assignment persistence with separate local/provider provenance.
+- [ ] Port positive/negative tag filtering and Local Library search syntax.
+- [ ] Port duplicate scanning, exact SHA-256 and perceptual duplicate review.
 - [ ] Preserve existing persistence formats or provide tested migrations.
 - [ ] Port viewer media sessions, original-media loading, prefetch and cancellation.
 - [ ] Port manual Retouch brush/mask editing and undo/clear behavior.
@@ -131,8 +133,8 @@ The C-only requirement applies to the implementation and dependencies: do not pu
 - [ ] Verify source images are never overwritten.
 
 ### M5 — GUI, language bindings and release
-- [ ] Define the desktop GUI host and keep all UI framework types outside the core ABI.
-- [ ] Port the existing desktop workflows without removing provider, download, library or viewer capabilities.
+- [ ] Build native Win32 GUI in C over the public C ABI.
+- [ ] Port existing desktop workflows without removing provider, download, library or viewer capabilities.
 - [ ] Add a CLI sample client for exercising the C ABI.
 - [ ] Add C# P/Invoke bindings and usage sample.
 - [ ] Add Python ctypes bindings and usage sample.
