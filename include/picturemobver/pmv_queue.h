@@ -42,6 +42,7 @@ PMV_API void pmv_queue_close(pmv_queue *queue);
 PMV_API pmv_status pmv_queue_recover(pmv_queue *queue, uint64_t *recovered_count);
 PMV_API pmv_status pmv_queue_enqueue(pmv_queue *queue, const pmv_queue_item *item, uint8_t *inserted);
 PMV_API pmv_status pmv_queue_claim_next(pmv_queue *queue, pmv_queue_item *item);
+PMV_API void pmv_queue_item_release(pmv_queue_item *item);
 PMV_API pmv_status pmv_queue_complete(pmv_queue *queue, const char *source_id, int64_t post_id,
     const char *downloaded_path);
 PMV_API pmv_status pmv_queue_fail(pmv_queue *queue, const char *source_id, int64_t post_id,
