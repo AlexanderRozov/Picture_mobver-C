@@ -27,5 +27,9 @@ int main(void){
  if(pmv_thumbnail_cache_get_size(cache)==0)return 4;
  if(pmv_thumbnail_cache_get_or_create(cache,source,128,128,render_png,NULL,path,sizeof(path),&required,&hit)!=PMV_OK||!hit)return 5;
  if(pmv_thumbnail_cache_clear(cache)!=PMV_OK||pmv_thumbnail_cache_get_size(cache)!=0)return 6;
+ pmv_thumbnail_cache_close(cache);cache=NULL;
+ if(pmv_thumbnail_cache_open(db,dir,8,&cache)!=PMV_OK)return 7;
+ if(pmv_thumbnail_cache_get_or_create(cache,source,256,256,render_png,NULL,path,sizeof(path),&required,&hit)!=PMV_ERROR_LIMIT_EXCEEDED)return 8;
+ if(pmv_thumbnail_cache_get_size(cache)!=0)return 9;
  pmv_thumbnail_cache_close(cache);remove(source);remove(db);remove("pmv_thumbnail_test.db-wal");remove("pmv_thumbnail_test.db-shm");remove_dir(dir);return 0;
 }

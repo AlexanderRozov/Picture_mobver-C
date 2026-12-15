@@ -36,7 +36,7 @@ static pmv_status copy_file(const char *source,const char *destination){
  FILE *in=fopen(source,"rb"),*out;char buffer[65536];size_t count;
  if(!in)return PMV_ERROR_IO;out=fopen(destination,"wb");if(!out){fclose(in);return PMV_ERROR_IO;}
  while((count=fread(buffer,1,sizeof(buffer),in))>0)if(fwrite(buffer,1,count,out)!=count){fclose(in);fclose(out);remove(destination);return PMV_ERROR_IO;}
- if(ferror(in)||fclose(in)!=0||fclose(out)!=0){remove(destination);return PMV_ERROR_IO;}return PMV_OK;
+ {int failed=0;if(ferror(in))failed=1;if(fclose(in)!=0)failed=1;if(fclose(out)!=0)failed=1;if(failed){remove(destination);return PMV_ERROR_IO;}}return PMV_OK;
 }
 static pmv_status trim_cache(pmv_thumbnail_cache *cache){
  sqlite3_stmt *st=NULL;int rc;uint64_t total=0;
@@ -75,10 +75,10 @@ pmv_status pmv_thumbnail_cache_get_or_create(pmv_thumbnail_cache *cache,const ch
  if(rc==SQLITE_ROW){const char *existing=(const char*)sqlite3_column_text(st,0);if(existing&&stat(existing,&info)==0){free(final_path);final_path=duplicate_string(existing);cache_hit=1;}}
  sqlite3_finalize(st);
  if(!cache_hit){
-  remove(temp_path);status=render(data,source,width,height,temp_path);if(status!=PMV_OK){free(final_path);free(temp_path);return status;}
+  remove(temp_path);status=render(data,source,width,height,temp_path);if(status!=PMV_OK){remove(temp_path);free(final_path);free(temp_path);return status;}
   if(stat(temp_path,&info)!=0||info.st_size<=0){remove(temp_path);free(final_path);free(temp_path);return PMV_ERROR_IO;}
   if(pmv_rename(temp_path,final_path)==0){
-   rc=sqlite3_prepare_v2(cache->db,"INSERT INTO thumbnail_cache(cache_key,source_path,width,height,byte_length,cache_path,last_accessed) VALUES(?1,?2,?3,?4,?5,?6,strftime('%s','now')) ON CONFLICT(cache_key) DO UPDATE SET byte_length=excluded.byte_length,cache_path=excluded.cache_path,last_accessed=excluded.last_accessed;",-1,&st,NULL);
+   rc=sqlite3_prepare_v2(cache->db,"INSERT INTO thumbnail_cache(cache_key,source_path,width,height,byte_length,cache_path,last_accessed) VALUES(?1,?2,?3,?4,?5,?6,CAST((julianday('now')-2440587.5)*86400000 AS INTEGER)) ON CONFLICT(cache_key) DO UPDATE SET byte_length=excluded.byte_length,cache_path=excluded.cache_path,last_accessed=excluded.last_accessed;",-1,&st,NULL);
    if(rc==SQLITE_OK)rc=sqlite3_bind_text(st,1,key,-1,SQLITE_TRANSIENT);
    if(rc==SQLITE_OK)rc=sqlite3_bind_text(st,2,source,-1,SQLITE_TRANSIENT);
    if(rc==SQLITE_OK)rc=sqlite3_bind_int(st,3,(int)width);
@@ -88,9 +88,11 @@ pmv_status pmv_thumbnail_cache_get_or_create(pmv_thumbnail_cache *cache,const ch
    if(rc==SQLITE_OK)rc=sqlite3_step(st);sqlite3_finalize(st);
    if(rc!=SQLITE_DONE){remove(final_path);free(final_path);free(temp_path);return PMV_ERROR_STORAGE;}
    status=trim_cache(cache);if(status!=PMV_OK){free(final_path);free(temp_path);return status;}
+   /* The newly rendered item may itself exceed the configured cache budget. */
+   if(stat(final_path,&info)!=0){free(final_path);free(temp_path);return PMV_ERROR_LIMIT_EXCEEDED;}
   }else{remove(temp_path);free(final_path);free(temp_path);return PMV_ERROR_IO;}
  }else{
-  rc=sqlite3_prepare_v2(cache->db,"UPDATE thumbnail_cache SET last_accessed=strftime('%s','now') WHERE cache_key=?1;",-1,&st,NULL);
+  rc=sqlite3_prepare_v2(cache->db,"UPDATE thumbnail_cache SET last_accessed=CAST((julianday('now')-2440587.5)*86400000 AS INTEGER) WHERE cache_key=?1;",-1,&st,NULL);
   if(rc==SQLITE_OK)rc=sqlite3_bind_text(st,1,key,-1,SQLITE_TRANSIENT);if(rc==SQLITE_OK)rc=sqlite3_step(st);sqlite3_finalize(st);
   if(rc!=SQLITE_DONE){free(final_path);free(temp_path);return PMV_ERROR_STORAGE;}
  }
