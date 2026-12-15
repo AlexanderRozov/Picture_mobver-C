@@ -1,22 +1,60 @@
 # PictureMobver C
 
-A C17 implementation of the PictureMobver gallery search and download engine.
+A C17 port of the existing PictureMobver desktop application.
 
-The first porting scope is deliberately limited to existing gallery functionality:
-- provider discovery and search;
-- post metadata and media candidates;
-- single-item, queue and Download All workflows;
-- resumable/recoverable downloads, retries, cancellation and progress;
-- provider-specific authentication, pagination and request throttling.
+The goal is to preserve the functionality that already exists in the C# application while keeping the implementation in pure C. This is not a reduced downloader-only rewrite.
 
-Image generation, AI features, Character Studio, local image retouching and the local-library viewer are out of scope.
+## Scope
 
-## Design
+Included in the port:
+- gallery search and all existing providers;
+- download queue, Download All, sequential downloads and recovery;
+- local folder browser, previews, sorting, move/copy and undo;
+- existing Local Library functionality;
+- existing manual Retouch/inpainting tool;
+- the desktop GUI and all current user-facing workflows.
 
-The reusable engine is a C library with a stable C ABI. UI applications and language bindings call the same public API; no C++ is used in the project.
+Excluded:
+- image generation and generative AI;
+- new AI features and Character Studio / MindReflections;
+- new product functionality that is not present in the existing application.
 
-The initial implementation target is C17. Third-party dependencies may be written in C. The public API uses opaque handles, fixed-width types, explicit ownership and callbacks.
+Existing limitations are preserved too; this port does not silently add new behavior such as animated GIF playback where the source app does not have it.
 
-## Status
+## Architecture
 
-The repository is being initialized. See [docs/PORTING_PLAN.md](docs/PORTING_PLAN.md) for the migration scope and milestones.
+The reusable engine is a C17 library with a stable C ABI. The desktop GUI, CLI clients and language bindings use the same public contracts. No C++ code or C++ runtime is used in the project.
+
+The public API uses opaque handles, explicit ownership and stable status codes. No UI framework types cross the ABI.
+
+## Current status
+
+The repository foundation is in place:
+- C17 static/shared library build with CMake;
+- public client lifecycle and configuration API;
+- version and status APIs;
+- core smoke tests, including provider registration and search dispatch;
+- provider-neutral gallery/search models and capability flags;
+- provider registration, metadata enumeration, search, tag-suggestion, viewer-media and download callback dispatch;
+- shared transient/rate-limited/missing/rejected/local-I/O failure categories and Retry-After handling;
+- provider compatibility matrix and memory-ownership rules;
+- porting scope, ABI rules and migration milestones.
+
+Provider model and contract foundations are implemented; concrete provider adapters and HTTP transport are not implemented yet. See [docs/PORTING_PLAN.md](docs/PORTING_PLAN.md), [docs/PROVIDER_CONTRACTS.md](docs/PROVIDER_CONTRACTS.md) and [docs/ABI.md](docs/ABI.md).
+
+## Build
+
+Requirements: CMake 3.20+ and a C17 compiler.
+
+```sh
+cmake -S . -B build -DPMV_BUILD_TESTS=ON
+cmake --build build --config Release
+ctest --test-dir build --build-config Release --output-on-failure
+```
+
+Build a static library:
+
+```sh
+cmake -S . -B build-static -DPMV_BUILD_SHARED=OFF
+cmake --build build-static --config Release
+```
