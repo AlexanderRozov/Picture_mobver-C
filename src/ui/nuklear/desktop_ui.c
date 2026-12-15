@@ -4,14 +4,15 @@
 #define NK_INCLUDE_STANDARD_VARARGS
 #define NK_INCLUDE_DEFAULT_ALLOCATOR
 #define NK_IMPLEMENTATION
-#define NK_GDI_IMPLEMENTATION
 
 #include <windows.h>
+#include <GL/gl.h>
+#include <stddef.h>
+#include <stdint.h>
 #include <stdio.h>
 #include <string.h>
 
 #include "nuklear.h"
-#include "nuklear_gdi.h"
 #include "desktop_ui.h"
 
 typedef enum pmv_desktop_page {
@@ -23,13 +24,32 @@ typedef enum pmv_desktop_page {
     PMV_PAGE_SETTINGS
 } pmv_desktop_page;
 
+typedef struct pmv_vertex {
+    float position[2];
+    float uv[2];
+    nk_byte color[4];
+} pmv_vertex;
+
 static struct nk_context *g_context;
-static GdiFont *g_font;
-static HDC g_window_dc;
+static struct nk_font_atlas g_font_atlas;
+static struct nk_buffer g_commands;
+static struct nk_buffer g_vertices;
+static struct nk_buffer g_elements;
+static struct nk_draw_null_texture g_null_texture;
+static HGLRC g_gl_context;
 static HWND g_window;
+static GLuint g_font_texture;
+static int g_atlas_initialized;
 static pmv_desktop_page g_page = PMV_PAGE_OVERVIEW;
 
-static struct nk_color g_theme[NK_COLOR_COUNT] = {
+static const struct nk_draw_vertex_layout_element g_vertex_layout[] = {
+    { NK_VERTEX_POSITION, NK_FORMAT_FLOAT, NK_OFFSETOF(pmv_vertex, position) },
+    { NK_VERTEX_TEXCOORD, NK_FORMAT_FLOAT, NK_OFFSETOF(pmv_vertex, uv) },
+    { NK_VERTEX_COLOR, NK_FORMAT_R8G8B8A8, NK_OFFSETOF(pmv_vertex, color) },
+    { NK_VERTEX_LAYOUT_END }
+};
+
+static const struct nk_color g_theme[NK_COLOR_COUNT] = {
     [NK_COLOR_TEXT] = { 224, 229, 238, 255 },
     [NK_COLOR_WINDOW] = { 18, 21, 28, 255 },
     [NK_COLOR_HEADER] = { 27, 32, 42, 255 },
@@ -135,7 +155,7 @@ static void draw_overview(const pmv_desktop_ui_status *status, pmv_desktop_scan_
     nk_layout_row_dynamic(g_context, 104, 3);
     draw_metric("LIBRARY ITEMS", count_text, "Indexed in this session");
     draw_metric("ENGINE", "Ready", "C17 shared library");
-    draw_metric("INTERFACE", "Nuklear", "Native Win32 + GDI");
+    draw_metric("INTERFACE", "Nuklear", "Native Win32 + OpenGL");
 
     nk_layout_row_dynamic(g_context, 26, 1);
     nk_label(g_context, "Quick actions", NK_TEXT_LEFT);
@@ -206,26 +226,100 @@ static void draw_placeholder(const char *title, const char *description)
     nk_group_end(g_context);
 }
 
+static int initialize_opengl(HWND window)
+{
+    PIXELFORMATDESCRIPTOR format;
+    HDC dc = GetDC(window);
+    int pixel_format;
+
+    if (!dc)
+        return 0;
+
+    ZeroMemory(&format, sizeof(format));
+    format.nSize = sizeof(format);
+    format.nVersion = 1;
+    format.dwFlags = PFD_DRAW_TO_WINDOW | PFD_SUPPORT_OPENGL | PFD_DOUBLEBUFFER;
+    format.iPixelType = PFD_TYPE_RGBA;
+    format.cColorBits = 32;
+    format.cAlphaBits = 8;
+    format.cDepthBits = 0;
+    format.iLayerType = PFD_MAIN_PLANE;
+
+    pixel_format = ChoosePixelFormat(dc, &format);
+    if (!pixel_format || !SetPixelFormat(dc, pixel_format, &format)) {
+        ReleaseDC(window, dc);
+        return 0;
+    }
+
+    g_gl_context = wglCreateContext(dc);
+    if (!g_gl_context || !wglMakeCurrent(dc, g_gl_context)) {
+        if (g_gl_context) {
+            wglDeleteContext(g_gl_context);
+            g_gl_context = NULL;
+        }
+        ReleaseDC(window, dc);
+        return 0;
+    }
+
+    glDisable(GL_DEPTH_TEST);
+    glEnable(GL_TEXTURE_2D);
+    glEnable(GL_BLEND);
+    glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
+    ReleaseDC(window, dc);
+    return 1;
+}
+
 int pmv_desktop_ui_initialize(HWND window)
 {
-    RECT client;
+    const void *image;
+    int width;
+    int height;
+    struct nk_font *font;
+    HDC dc;
+
     g_window = window;
-    g_window_dc = GetDC(window);
-    if (!g_window_dc)
+    if (!initialize_opengl(window))
         return 0;
 
-    GetClientRect(window, &client);
-    g_font = nk_gdifont_create("Segoe UI", 15);
-    if (!g_font)
-        return 0;
-
-    g_context = nk_gdi_init(g_font, g_window_dc,
-        (unsigned int)(client.right - client.left),
-        (unsigned int)(client.bottom - client.top));
+    g_context = nk_malloc(sizeof(*g_context));
     if (!g_context)
         return 0;
+    nk_init_default(g_context, NULL);
 
+    nk_font_atlas_init_default(&g_font_atlas);
+    g_atlas_initialized = 1;
+    nk_font_atlas_begin(&g_font_atlas);
+    font = nk_font_atlas_add_from_file(&g_font_atlas, "C:\\Windows\\Fonts\\segoeui.ttf", 15.0f, NULL);
+    if (!font)
+        font = nk_font_atlas_add_default(&g_font_atlas, 15.0f, NULL);
+    if (!font) {
+        pmv_desktop_ui_shutdown();
+        return 0;
+    }
+
+    image = nk_font_atlas_bake(&g_font_atlas, &width, &height, NK_FONT_ATLAS_RGBA32);
+    if (!image || width <= 0 || height <= 0) {
+        pmv_desktop_ui_shutdown();
+        return 0;
+    }
+
+    glGenTextures(1, &g_font_texture);
+    glBindTexture(GL_TEXTURE_2D, g_font_texture);
+    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR);
+    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR);
+    glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA, width, height, 0, GL_RGBA, GL_UNSIGNED_BYTE, image);
+    nk_font_atlas_end(&g_font_atlas, nk_handle_id((int)g_font_texture), &g_null_texture);
+    nk_style_set_font(g_context, &font->handle);
+
+    nk_buffer_init_default(&g_commands);
+    nk_buffer_init_default(&g_vertices);
+    nk_buffer_init_default(&g_elements);
     nk_style_from_table(g_context, g_theme);
+
+    dc = GetDC(window);
+    if (dc) {
+        ReleaseDC(window, dc);
+    }
     return 1;
 }
 
@@ -241,9 +335,149 @@ void pmv_desktop_ui_end_input(void)
         nk_input_end(g_context);
 }
 
+static void input_key(WPARAM key, int down)
+{
+    enum nk_keys nk_key;
+    int mapped = 1;
+
+    switch (key) {
+    case VK_SHIFT: nk_key = NK_KEY_SHIFT; break;
+    case VK_DELETE: nk_key = NK_KEY_DEL; break;
+    case VK_RETURN: nk_key = NK_KEY_ENTER; break;
+    case VK_TAB: nk_key = NK_KEY_TAB; break;
+    case VK_BACK: nk_key = NK_KEY_BACKSPACE; break;
+    case VK_HOME: nk_key = NK_KEY_TEXT_START; break;
+    case VK_END: nk_key = NK_KEY_TEXT_END; break;
+    case VK_LEFT: nk_key = NK_KEY_LEFT; break;
+    case VK_RIGHT: nk_key = NK_KEY_RIGHT; break;
+    case VK_UP: nk_key = NK_KEY_UP; break;
+    case VK_DOWN: nk_key = NK_KEY_DOWN; break;
+    case VK_PRIOR: nk_key = NK_KEY_SCROLL_UP; break;
+    case VK_NEXT: nk_key = NK_KEY_SCROLL_DOWN; break;
+    case 'C': nk_key = NK_KEY_COPY; break;
+    case 'V': nk_key = NK_KEY_PASTE; break;
+    case 'X': nk_key = NK_KEY_CUT; break;
+    case 'Z': nk_key = NK_KEY_TEXT_UNDO; break;
+    case 'R': nk_key = NK_KEY_TEXT_REDO; break;
+    case 'A': nk_key = NK_KEY_TEXT_SELECT_ALL; break;
+    default: mapped = 0; nk_key = NK_KEY_NONE; break;
+    }
+
+    if (mapped)
+        nk_input_key(g_context, nk_key, down);
+}
+
 int pmv_desktop_ui_handle_event(HWND window, UINT message, WPARAM wparam, LPARAM lparam)
 {
-    return g_context ? nk_gdi_handle_event(window, message, wparam, lparam) : 0;
+    (void)window;
+    if (!g_context)
+        return 0;
+
+    switch (message) {
+    case WM_MOUSEMOVE:
+        nk_input_motion(g_context, (short)LOWORD(lparam), (short)HIWORD(lparam));
+        return 1;
+    case WM_LBUTTONDOWN:
+    case WM_LBUTTONUP:
+        nk_input_button(g_context, NK_BUTTON_LEFT, (short)LOWORD(lparam),
+            (short)HIWORD(lparam), message == WM_LBUTTONDOWN);
+        return 1;
+    case WM_RBUTTONDOWN:
+    case WM_RBUTTONUP:
+        nk_input_button(g_context, NK_BUTTON_RIGHT, (short)LOWORD(lparam),
+            (short)HIWORD(lparam), message == WM_RBUTTONDOWN);
+        return 1;
+    case WM_MBUTTONDOWN:
+    case WM_MBUTTONUP:
+        nk_input_button(g_context, NK_BUTTON_MIDDLE, (short)LOWORD(lparam),
+            (short)HIWORD(lparam), message == WM_MBUTTONDOWN);
+        return 1;
+    case WM_MOUSEWHEEL:
+        nk_input_scroll(g_context, nk_vec2(0.0f, (float)GET_WHEEL_DELTA_WPARAM(wparam) / (float)WHEEL_DELTA));
+        return 1;
+    case WM_KEYDOWN:
+    case WM_KEYUP:
+        input_key(wparam, message == WM_KEYDOWN);
+        return 1;
+    case WM_CHAR:
+        if (wparam >= 32)
+            nk_input_unicode(g_context, (nk_rune)wparam);
+        return 1;
+    case WM_ERASEBKGND:
+        return 1;
+    default:
+        return 0;
+    }
+}
+
+static void render_draw_commands(int width, int height)
+{
+    struct nk_convert_config config;
+    const struct nk_draw_command *command;
+    const nk_draw_index *offset;
+    static const struct nk_convert_config default_config = {
+        .vertex_layout = g_vertex_layout,
+        .vertex_size = sizeof(pmv_vertex),
+        .vertex_alignment = NK_ALIGNOF(pmv_vertex),
+        .tex_null = { 0 },
+        .circle_segment_count = 22,
+        .curve_segment_count = 22,
+        .arc_segment_count = 22,
+        .global_alpha = 1.0f,
+        .shape_AA = NK_ANTI_ALIASING_ON,
+        .line_AA = NK_ANTI_ALIASING_ON
+    };
+
+    config = default_config;
+    config.tex_null = g_null_texture;
+    nk_buffer_clear(&g_commands);
+    nk_buffer_clear(&g_vertices);
+    nk_buffer_clear(&g_elements);
+    if (nk_convert(g_context, &g_commands, &g_vertices, &g_elements, &config) != NK_CONVERT_SUCCESS)
+        return;
+
+    glViewport(0, 0, width, height);
+    glMatrixMode(GL_PROJECTION);
+    glLoadIdentity();
+    glOrtho(0.0, (double)width, (double)height, 0.0, -1.0, 1.0);
+    glMatrixMode(GL_MODELVIEW);
+    glLoadIdentity();
+    glDisable(GL_CULL_FACE);
+    glDisable(GL_DEPTH_TEST);
+    glEnable(GL_TEXTURE_2D);
+    glEnable(GL_BLEND);
+    glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
+
+    glEnableClientState(GL_VERTEX_ARRAY);
+    glEnableClientState(GL_TEXTURE_COORD_ARRAY);
+    glEnableClientState(GL_COLOR_ARRAY);
+    glBindBuffer(GL_ARRAY_BUFFER, 0);
+    glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, 0);
+    glVertexPointer(2, GL_FLOAT, sizeof(pmv_vertex),
+        (const char *)nk_buffer_memory(&g_vertices) + offsetof(pmv_vertex, position));
+    glTexCoordPointer(2, GL_FLOAT, sizeof(pmv_vertex),
+        (const char *)nk_buffer_memory(&g_vertices) + offsetof(pmv_vertex, uv));
+    glColorPointer(4, GL_UNSIGNED_BYTE, sizeof(pmv_vertex),
+        (const char *)nk_buffer_memory(&g_vertices) + offsetof(pmv_vertex, color));
+
+    offset = (const nk_draw_index *)nk_buffer_memory(&g_elements);
+    nk_draw_foreach(command, g_context, &g_commands) {
+        if (!command->elem_count)
+            continue;
+        glBindTexture(GL_TEXTURE_2D, (GLuint)command->texture.id);
+        glEnable(GL_SCISSOR_TEST);
+        glScissor((GLint)command->clip_rect.x,
+            height - (GLint)(command->clip_rect.y + command->clip_rect.h),
+            (GLsizei)command->clip_rect.w, (GLsizei)command->clip_rect.h);
+        glDrawElements(GL_TRIANGLES, (GLsizei)command->elem_count,
+            GL_UNSIGNED_SHORT, offset);
+        offset += command->elem_count;
+    }
+    glDisable(GL_SCISSOR_TEST);
+    glDisableClientState(GL_COLOR_ARRAY);
+    glDisableClientState(GL_TEXTURE_COORD_ARRAY);
+    glDisableClientState(GL_VERTEX_ARRAY);
+    glBindTexture(GL_TEXTURE_2D, 0);
 }
 
 void pmv_desktop_ui_render(const pmv_desktop_ui_status *status,
@@ -252,13 +486,16 @@ void pmv_desktop_ui_render(const pmv_desktop_ui_status *status,
     RECT client;
     float width;
     float height;
+    HDC dc;
 
-    if (!g_context || !g_window)
+    if (!g_context || !g_window || !g_gl_context)
         return;
 
     GetClientRect(g_window, &client);
     width = (float)(client.right - client.left);
     height = (float)(client.bottom - client.top);
+    if (width <= 0.0f || height <= 0.0f)
+        return;
 
     draw_sidebar(height);
     draw_header(width);
@@ -293,21 +530,38 @@ void pmv_desktop_ui_render(const pmv_desktop_ui_status *status,
     }
     nk_end(g_context);
 
-    nk_gdi_render(nk_rgb(18, 21, 28));
+    dc = GetDC(g_window);
+    if (dc) {
+        glClearColor(18.0f / 255.0f, 21.0f / 255.0f, 28.0f / 255.0f, 1.0f);
+        glClear(GL_COLOR_BUFFER_BIT);
+        render_draw_commands((int)width, (int)height);
+        SwapBuffers(dc);
+        ReleaseDC(g_window, dc);
+    }
+    nk_clear(g_context);
 }
 
 void pmv_desktop_ui_shutdown(void)
 {
-    if (g_context)
-        nk_gdi_shutdown();
-    g_context = NULL;
-    if (g_font) {
-        nk_gdifont_del(g_font);
-        g_font = NULL;
+    if (g_context) {
+        nk_free(g_context);
+        g_context = NULL;
     }
-    if (g_window && g_window_dc) {
-        ReleaseDC(g_window, g_window_dc);
-        g_window_dc = NULL;
+    if (g_atlas_initialized) {
+        nk_font_atlas_clear(&g_font_atlas);
+        g_atlas_initialized = 0;
+    }
+    nk_buffer_free(&g_commands);
+    nk_buffer_free(&g_vertices);
+    nk_buffer_free(&g_elements);
+    if (g_font_texture) {
+        glDeleteTextures(1, &g_font_texture);
+        g_font_texture = 0;
+    }
+    if (g_gl_context) {
+        wglMakeCurrent(NULL, NULL);
+        wglDeleteContext(g_gl_context);
+        g_gl_context = NULL;
     }
     g_window = NULL;
 }
