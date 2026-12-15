@@ -15,17 +15,8 @@ Excluded: image generation, generative AI, Character Studio / MindReflections an
 The reusable engine is a C17 library with a stable C ABI. Desktop GUI, CLI clients and language bindings use the same public contracts. No C++ code or C++ runtime is used. Public APIs use opaque handles, explicit ownership and stable status codes; no UI framework types cross the ABI.
 
 ## Current status
-The repository foundation includes CMake, libcurl, SQLite, HTTP sessions, provider-neutral contracts, failure classification, persistent download queue, local/provider tag persistence, recursive Local Library scanning, query filtering, positive/negative tag filters and sorting.
+The repository foundation includes CMake, libcurl, SQLite, OpenSSL SHA-256, HTTP sessions, provider-neutral contracts, failure classification, persistent download queue, local/provider tag persistence, recursive Local Library scanning, query filtering, positive/negative tag filters, sorting, persistent file indexing and exact duplicate grouping.
 
-The scanner currently emits borrowed records to the caller; a persistent file catalog/index is not implemented yet. Image decoding, thumbnail generation/cache, duplicate review, viewer-original staging/cache and prefetch are still pending. Concrete provider adapters and the streaming download engine are also not implemented yet.
+Image decoding, thumbnail generation/cache, perceptual duplicate review, viewer-original staging/cache and prefetch are still pending. The scanner currently uses ANSI Win32 paths; full Unicode Windows path support remains pending. Concrete provider adapters and the streaming download engine are also not implemented yet.
 
 See docs/PORTING_PLAN.md, docs/PROVIDER_CONTRACTS.md, docs/HTTP.md, docs/QUEUE.md, docs/TAGS.md, docs/LOCAL_LIBRARY.md and docs/ABI.md.
-
-## Build
-Requirements: CMake 3.20+, C17 compiler, libcurl, SQLite and platform thread support.
-
-```sh
-cmake -S . -B build -DPMV_BUILD_TESTS=ON -DCMAKE_TOOLCHAIN_FILE=<path-to-vcpkg>/scripts/buildsystems/vcpkg.cmake
-cmake --build build --config Release
-ctest --test-dir build --build-config Release --output-on-failure
-```

@@ -1,17 +1,12 @@
 # Local Library C API
 
-## Scanner
-The public API is in include/picturemobver/pmv_library.h. Directory enumeration is recursive by default and streams borrowed records to the caller. Copy the path if it must outlive the callback. Returning zero from the item callback cancels enumeration. Directory access errors are reported independently and scanning continues. Symbolic links are skipped.
+## Scanner and file index
+The scanner API in include/picturemobver/pmv_library.h recursively streams file records. The SQLite catalog in include/picturemobver/pmv_library_index.h stores path, size, modification time and SHA-256. A scan uses a generation number and removes stale entries only when the whole root was scanned without directory or file errors. If the scan is cancelled or a storage error occurs, its transaction is rolled back.
 
-Supported extensions: JPG/JPEG, PNG, GIF, WebP, AVIF, BMP, TIFF and JXL. Hidden entries are excluded by default. max_depth bounds recursion. Windows currently uses the ANSI Win32 file API; full Unicode path support remains a known gap. POSIX builds use opendir/lstat.
+The index computes SHA-256 while streaming files; it checks size and modification time before and after hashing to detect concurrent changes. Exact duplicate enumeration returns each member with its SHA-256 and group size. Perceptual duplicates are not implemented yet.
 
-## Filtering
-Query terms are ANDed. Quoted phrases remain one term and a leading minus negates a term. Supported prefixes are name:, ext: and tag:. Plain terms search file names and tag names. Included tag filters are ANDed; excluded tag filters are ORed. Tag filtering requires a tag store.
+## Filtering and sorting
+Query terms are ANDed. Quoted phrases remain one term and a leading minus negates a term. Prefixes supported today are name:, ext: and tag:. Included tag filters are ANDed; excluded tag filters are ORed. Sorting is in-place and stable for name, size and modification time.
 
-The C# search syntax also supports local: and source:; those distinctions will be added when provider-origin metadata is projected into filter records.
-
-## Sorting
-Sort is in-place and stable for name, size and modification time, ascending or descending. The caller owns the array and its strings.
-
-## Current limitations
-The scanner is synchronous; invoke it from a worker thread to keep a UI responsive. It streams records and deliberately does not retain a complete in-memory catalog. Persistent file indexing, incremental rescan, thumbnail decoding/cache, duplicate hashing and viewer media cache/prefetch are separate next steps.
+## Limitations
+Windows scanning currently uses ANSI paths. Thumbnail decoding/cache, perceptual hashes, viewer-original cache and prefetch remain separate unfinished components. See docs/PORTING_PLAN.md.

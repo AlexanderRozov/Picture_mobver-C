@@ -2,6 +2,7 @@
   "name": "picturemobver-c",
   "version-string": "0.1.0",
   "dependencies": [
-    "curl"
+    "curl",
+    "openssl"
   ]
 }

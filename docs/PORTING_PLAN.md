@@ -59,11 +59,12 @@ Win32 is the first GUI target. C# uses P/Invoke and Python uses ctypes. Image de
 - [x] Query filtering with AND terms, quoted phrases, negation, name/ext/tag terms.
 - [x] Positive and negative tag filters.
 - [x] Sorting by filename, size and modified time.
-- [ ] Persistent file catalog/index and incremental rescan.
-- [ ] File move/copy, collision-safe naming and undo.
-- [ ] Exact SHA-256 and perceptual duplicate detection/review.
+- [x] SQLite file catalog with generation-based scan reconciliation.
+- [x] SHA-256 file fingerprints and exact duplicate group enumeration.
+- [ ] Perceptual duplicate detection/review.
 - [ ] C image decoding, preview generation and bounded thumbnail cache.
 - [ ] Viewer original staging, disk cache, active-item pinning, prefetch and cancellation.
+- [ ] File move/copy, collision-safe naming and undo.
 - [ ] Manual retouch is outside the current work slice.
 
 ### M5 — GUI, language bindings and release
