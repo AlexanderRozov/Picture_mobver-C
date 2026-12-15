@@ -105,47 +105,44 @@ The C-only requirement applies to the implementation and dependencies: do not pu
 - [ ] Zerochan, Rule34 and WebView capture bridge.
 - [ ] Pinterest and X/Twitter session capture bridge.
 
-### M3 — Download engine
-- [ ] Stream to unique .part files and calculate SHA-256.
-- [ ] Validate status, content type, image signature and expected length.
-- [ ] Atomic finalization and skip-existing behavior.
-- [ ] Retry taxonomy and Retry-After.
-- [ ] Three global lanes and per-provider gates.
-- [ ] Progress, cancellation and cleanup tests.
+### M3 — Download engine, persistent queue and SQLite recovery
+- [ ] Stream media to unique .part files and calculate SHA-256.
+- [ ] Validate HTTP status, content type, image signature and expected length.
+- [ ] Atomically finalize validated files and preserve skip-existing behavior.
+- [ ] Port retry taxonomy, Retry-After handling and source-specific rate limits.
+- [ ] Implement exactly three global download lanes and bounded per-provider gates.
+- [ ] Implement progress, cancellation and temporary-file cleanup.
+- [ ] Add SQLite schema, migrations and durable download outcomes.
+- [ ] Implement persistent queue, restart recovery and interrupted-job reconciliation.
+- [ ] Port Download All as a discovery/worker workflow with bounded work queues.
+- [ ] Port sequential viewer traversal as a separate workflow.
+- [ ] Preserve sample/original distinction, duplicate handling and recovery semantics.
 
-### M4 — Persistence and workflows
-- [ ] SQLite schema and migrations.
-- [ ] Persistent queue and restart recovery.
-- [ ] Separate Download All discovery/workers/session.
-- [ ] Sequential traversal workflow.
-- [ ] Durable outcomes and sample/original tracking.
-
-### M5 — Host integration and bindings
-- [ ] Stable C ABI for provider enumeration/search/download/queue.
-- [ ] CLI sample client.
-- [ ] C# P/Invoke sample.
-- [ ] Python ctypes sample.
-- [ ] WebView/session bridge contract.
-
-### M6 — Existing local browsing and library
+### M4 — Local library, viewer and manual retouch
 - [ ] Port recursive folder scanning and streaming result batches.
-- [ ] Port bounded preview decoding and cache behavior for supported formats.
-- [ ] Port move/copy, collision-safe naming, navigation and undo.
-- [ ] Port Local Library tags, filtering and duplicate-review behavior.
+- [ ] Port bounded preview decoding, thumbnail generation and cache behavior for supported formats.
+- [ ] Port local navigation, sorting, move/copy, collision-safe naming and undo.
+- [ ] Port Local Library tags, positive/negative filtering and duplicate-review behavior.
 - [ ] Preserve existing persistence formats or provide tested migrations.
-
-### M7 — Existing manual Retouch
-- [ ] Port brush/mask editing and undo/clear behavior.
+- [ ] Port viewer media sessions, original-media loading, prefetch and cancellation.
+- [ ] Port manual Retouch brush/mask editing and undo/clear behavior.
 - [ ] Port existing Telea and Navier–Stokes inpainting behavior using C-only implementation/dependencies.
-- [ ] Preserve alpha for supported RGBA inputs and save as a separate PNG.
+- [ ] Preserve alpha for supported RGBA inputs and save results as a separate PNG.
 - [ ] Verify source images are never overwritten.
 
-### M8 — Parity and release
+### M5 — GUI, language bindings and release
+- [ ] Define the desktop GUI host and keep all UI framework types outside the core ABI.
+- [ ] Port the existing desktop workflows without removing provider, download, library or viewer capabilities.
+- [ ] Add a CLI sample client for exercising the C ABI.
+- [ ] Add C# P/Invoke bindings and usage sample.
+- [ ] Add Python ctypes bindings and usage sample.
+- [ ] Document WebView/session capture bridge contracts for providers that require a browser host.
+- [ ] Add C and C++ consumer ABI compile tests (C++ is test-only; implementation remains C).
 - [ ] Port provider and local-feature fixtures/regression scenarios from C#.
 - [ ] Compare behavior against the source app for each provider and local workflow.
 - [ ] Test restart recovery, duplicates, large queues and large folders.
 - [ ] Package the library and desktop GUI for the selected platforms.
-- [ ] Document build, ABI versioning and integration.
+- [ ] Document build, ABI versioning, integration and deployment.
 
 ## Source-of-truth mapping
 
