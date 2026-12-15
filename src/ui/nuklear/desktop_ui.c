@@ -546,6 +546,7 @@ void pmv_desktop_ui_reset_gallery(void)
 
 void pmv_desktop_ui_shutdown(void)
 {
+    pmv_library_gallery_reset();
     if (g_context) {
         nk_free(g_context);
         g_context = NULL;
