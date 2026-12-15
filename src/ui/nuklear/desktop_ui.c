@@ -340,6 +340,7 @@ static void input_key(WPARAM key, int down)
 
     switch (key) {
     case VK_SHIFT: nk_key = NK_KEY_SHIFT; break;
+    case VK_CONTROL: nk_key = NK_KEY_CTRL; break;
     case VK_DELETE: nk_key = NK_KEY_DEL; break;
     case VK_RETURN: nk_key = NK_KEY_ENTER; break;
     case VK_TAB: nk_key = NK_KEY_TAB; break;
@@ -352,12 +353,12 @@ static void input_key(WPARAM key, int down)
     case VK_DOWN: nk_key = NK_KEY_DOWN; break;
     case VK_PRIOR: nk_key = NK_KEY_SCROLL_UP; break;
     case VK_NEXT: nk_key = NK_KEY_SCROLL_DOWN; break;
-    case 'C': nk_key = NK_KEY_COPY; break;
-    case 'V': nk_key = NK_KEY_PASTE; break;
-    case 'X': nk_key = NK_KEY_CUT; break;
-    case 'Z': nk_key = NK_KEY_TEXT_UNDO; break;
-    case 'R': nk_key = NK_KEY_TEXT_REDO; break;
-    case 'A': nk_key = NK_KEY_TEXT_SELECT_ALL; break;
+    case 'C': nk_key = NK_KEY_COPY; mapped = (GetKeyState(VK_CONTROL) & 0x8000) != 0; break;
+    case 'V': nk_key = NK_KEY_PASTE; mapped = (GetKeyState(VK_CONTROL) & 0x8000) != 0; break;
+    case 'X': nk_key = NK_KEY_CUT; mapped = (GetKeyState(VK_CONTROL) & 0x8000) != 0; break;
+    case 'Z': nk_key = NK_KEY_TEXT_UNDO; mapped = (GetKeyState(VK_CONTROL) & 0x8000) != 0; break;
+    case 'R': nk_key = NK_KEY_TEXT_REDO; mapped = (GetKeyState(VK_CONTROL) & 0x8000) != 0; break;
+    case 'A': nk_key = NK_KEY_TEXT_SELECT_ALL; mapped = (GetKeyState(VK_CONTROL) & 0x8000) != 0; break;
     default: mapped = 0; nk_key = NK_KEY_NONE; break;
     }
 
