@@ -11,6 +11,7 @@
 #include "library_gallery.h"
 
 #define PMV_GALLERY_TEXTURE_LIMIT 256
+#define PMV_GALLERY_PAGE_SIZE 100
 
 typedef struct pmv_gallery_texture {
     char *path;
@@ -21,6 +22,7 @@ typedef struct pmv_gallery_texture {
 
 static pmv_gallery_texture g_textures[PMV_GALLERY_TEXTURE_LIMIT];
 static size_t g_texture_count;
+static size_t g_page_index;
 
 static char *duplicate_string(const char *value)
 {
@@ -53,12 +55,14 @@ static pmv_gallery_texture *load_texture(const char *path)
     int height = 0;
     int channels = 0;
 
-    if (!path || !path[0] || g_texture_count >= PMV_GALLERY_TEXTURE_LIMIT)
+    if (!path || !path[0])
         return NULL;
 
     entry = find_texture(path);
     if (entry)
         return entry;
+    if (g_texture_count >= PMV_GALLERY_TEXTURE_LIMIT)
+        return NULL;
 
     pixels = stbi_load(path, &width, &height, &channels, STBI_rgb_alpha);
     if (!pixels || width <= 0 || height <= 0) {
@@ -103,6 +107,7 @@ void pmv_library_gallery_reset(void)
         memset(&g_textures[i], 0, sizeof(g_textures[i]));
     }
     g_texture_count = 0;
+    g_page_index = 0;
 }
 
 static struct nk_image make_image(GLuint texture, unsigned short width, unsigned short height)
@@ -118,40 +123,74 @@ void pmv_library_gallery_draw(struct nk_context *context,
 {
     size_t i;
     size_t columns = 5;
+    size_t page_start;
+    size_t page_end;
+    size_t page_count;
     char count_text[96];
 
     if (!context || !selected_index)
         return;
 
-    if (*selected_index < 0 || (size_t)*selected_index >= count)
-        *selected_index = count ? 0 : -1;
-
-    (void)snprintf(count_text, sizeof(count_text), "%llu images",
-        (unsigned long long)count);
-    nk_layout_row_dynamic(context, 24, 1);
-    nk_label(context, count_text, NK_TEXT_LEFT);
-
     if (!count || !items) {
+        *selected_index = -1;
+        g_page_index = 0;
+        nk_layout_row_dynamic(context, 24, 1);
+        nk_label(context, "0 images", NK_TEXT_LEFT);
         nk_layout_row_dynamic(context, 100, 1);
         nk_label_colored(context, "Choose a folder and scan it to load images.",
             NK_TEXT_LEFT, nk_rgb(139, 151, 171));
         return;
     }
 
+    if (g_page_index >= count)
+        g_page_index = ((count - 1) / PMV_GALLERY_PAGE_SIZE) * PMV_GALLERY_PAGE_SIZE;
+    if (*selected_index < 0 || (size_t)*selected_index >= count)
+        *selected_index = (int)g_page_index;
+
+    page_start = g_page_index;
+    page_end = page_start + PMV_GALLERY_PAGE_SIZE;
+    if (page_end > count)
+        page_end = count;
+    page_count = page_end - page_start;
+
+    (void)snprintf(count_text, sizeof(count_text), "%llu images",
+        (unsigned long long)count);
+    nk_layout_row_dynamic(context, 24, 1);
+    nk_label(context, count_text, NK_TEXT_LEFT);
+
+    nk_layout_row_dynamic(context, 32, 3);
+    if (nk_button_label(context, "Previous") && g_page_index > 0) {
+        g_page_index = g_page_index >= PMV_GALLERY_PAGE_SIZE ?
+            g_page_index - PMV_GALLERY_PAGE_SIZE : 0;
+        *selected_index = (int)g_page_index;
+    }
+    {
+        char page_text[64];
+        (void)snprintf(page_text, sizeof(page_text), "Page %llu / %llu",
+            (unsigned long long)(g_page_index / PMV_GALLERY_PAGE_SIZE + 1),
+            (unsigned long long)((count + PMV_GALLERY_PAGE_SIZE - 1) / PMV_GALLERY_PAGE_SIZE));
+        nk_label(context, page_text, NK_TEXT_CENTERED);
+    }
+    if (nk_button_label(context, "Next") && page_end < count) {
+        g_page_index += PMV_GALLERY_PAGE_SIZE;
+        *selected_index = (int)g_page_index;
+    }
+
     if (nk_group_begin(context, "LibraryThumbnails", (nk_flags)NK_WINDOW_BORDER)) {
-        for (i = 0; i < count; ++i) {
+        for (i = 0; i < page_count; ++i) {
+            size_t item_index = page_start + i;
             if (i % columns == 0)
                 nk_layout_row_dynamic(context, 132, (int)columns);
 
             {
-                pmv_gallery_texture *texture = load_texture(items[i].thumbnail_path);
+                pmv_gallery_texture *texture = load_texture(items[item_index].thumbnail_path);
                 if (texture) {
                     struct nk_image image = make_image(texture->texture, 112, 104);
                     if (nk_button_image(context, image))
-                        *selected_index = (int)i;
+                        *selected_index = (int)item_index;
                 } else {
                     if (nk_button_label(context, "Preview unavailable"))
-                        *selected_index = (int)i;
+                        *selected_index = (int)item_index;
                 }
             }
         }
