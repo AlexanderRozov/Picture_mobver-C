@@ -127,6 +127,16 @@ else()
     )
 endif()
 
+if(WIN32)
+    add_executable(pmv_desktop WIN32 src/ui/win32/main.c)
+    target_link_libraries(pmv_desktop PRIVATE PictureMobver::picturemobver comctl32)
+    target_compile_definitions(pmv_desktop PRIVATE UNICODE _UNICODE)
+    set_target_properties(pmv_desktop PROPERTIES
+        OUTPUT_NAME "PictureMobver"
+        VS_DEBUGGER_WORKING_DIRECTORY "$<TARGET_FILE_DIR:pmv_desktop>"
+    )
+endif()
+
 if(PMV_BUILD_TESTS)
     enable_testing()
 
