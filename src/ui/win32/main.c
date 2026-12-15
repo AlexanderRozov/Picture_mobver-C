@@ -20,7 +20,7 @@ static int g_scan_succeeded;
 static pmv_thumbnail_cache *g_thumbnail_cache;
 static pmv_desktop_library_item *g_library_items;
 static size_t g_library_item_count;
-static size_t g_library_item_capacity;
+static size_t g_library_item_capacity;\nstatic HANDLE g_scan_thread;\nstatic volatile LONG g_scan_active;
 
 static char *duplicate_string(const char *value)
 {
@@ -94,17 +94,53 @@ static int on_library_item(void *user_data, const pmv_library_item *item)
     return 1;
 }
 
+static DWORD WINAPI scan_library_worker(LPVOID parameter)
+{
+    char *path = (char *)parameter;
+    pmv_library_scan_options options;
+    pmv_status status;
+    uint64_t count = 0;
+
+    pmv_library_scan_options_init(&options);
+    options.recursive = 1;
+    options.include_hidden = 0;
+    options.max_depth = 64;
+
+    status = pmv_library_scan_directory(path, &options,
+        on_library_item, NULL, &count, NULL);
+    g_files_found = g_library_item_count;
+    if (status == PMV_OK) {
+        g_scan_succeeded = 1;
+        (void)snprintf(g_status_text, sizeof(g_status_text),
+            "Loaded %llu images and generated thumbnails.",
+            (unsigned long long)g_library_item_count);
+    } else {
+        g_scan_succeeded = 0;
+        (void)snprintf(g_status_text, sizeof(g_status_text),
+            "Scan failed: %s", pmv_status_string(status));
+    }
+
+    free(path);
+    InterlockedExchange(&g_scan_active, 0);
+    return 0;
+}
+
 static void scan_local_folder(void *user_data)
 {
     BROWSEINFOW browse;
     PIDLIST_ABSOLUTE folder;
     wchar_t selected_path[MAX_PATH];
     int utf8_length;
-    pmv_library_scan_options options;
-    pmv_status status;
-    uint64_t count = 0;
-
+    char *worker_path;
     (void)user_data;
+
+    if (InterlockedCompareExchange(&g_scan_active, 0, 0))
+        return;
+    if (g_scan_thread) {
+        CloseHandle(g_scan_thread);
+        g_scan_thread = NULL;
+    }
+
     ZeroMemory(&browse, sizeof(browse));
     browse.hwndOwner = GetActiveWindow();
     browse.lpszTitle = L"Select a folder containing images";
@@ -116,7 +152,8 @@ static void scan_local_folder(void *user_data)
 
     if (!SHGetPathFromIDListW(folder, selected_path)) {
         CoTaskMemFree(folder);
-        (void)snprintf(g_status_text, sizeof(g_status_text), "Could not read the selected folder path.");
+        (void)snprintf(g_status_text, sizeof(g_status_text),
+            "Could not read the selected folder path.");
         g_scan_succeeded = 0;
         return;
     }
@@ -125,29 +162,34 @@ static void scan_local_folder(void *user_data)
     utf8_length = WideCharToMultiByte(CP_UTF8, 0, selected_path, -1,
         g_library_path, (int)sizeof(g_library_path), NULL, NULL);
     if (utf8_length <= 0) {
-        (void)snprintf(g_status_text, sizeof(g_status_text), "Could not convert the folder path to UTF-8.");
+        (void)snprintf(g_status_text, sizeof(g_status_text),
+            "Could not convert the folder path to UTF-8.");
         g_scan_succeeded = 0;
         return;
     }
 
-    pmv_library_scan_options_init(&options);
-    options.recursive = 1;
-    options.include_hidden = 0;
-    options.max_depth = 64;
+    pmv_desktop_ui_reset_gallery();
+    clear_library_items();
+    g_files_found = 0;
+    g_scan_succeeded = 0;
+    (void)snprintf(g_status_text, sizeof(g_status_text),
+        "Scanning folder and generating thumbnails...");
 
-    status = pmv_library_scan_directory(g_library_path, &options,
-        on_library_item, NULL, &count, &g_files_found);
-    if (status == PMV_OK) {
-        g_files_found = count;
-        g_scan_succeeded = 1;
+    worker_path = duplicate_string(g_library_path);
+    if (!worker_path) {
         (void)snprintf(g_status_text, sizeof(g_status_text),
-            "Scan completed successfully. Found %llu image files.",
-            (unsigned long long)count);
-    } else {
-        g_files_found = count;
-        g_scan_succeeded = 0;
+            "Could not allocate scan context.");
+        return;
+    }
+
+    InterlockedExchange(&g_scan_active, 1);
+    g_scan_thread = CreateThread(NULL, 0, scan_library_worker,
+        worker_path, 0, NULL);
+    if (!g_scan_thread) {
+        InterlockedExchange(&g_scan_active, 0);
+        free(worker_path);
         (void)snprintf(g_status_text, sizeof(g_status_text),
-            "Scan failed: %s", pmv_status_string(status));
+            "Could not start the library scan worker.");
     }
 }
 
