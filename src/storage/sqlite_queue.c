@@ -16,6 +16,17 @@ static pmv_status exec_sql(sqlite3 *db, const char *sql)
 
 static int valid_text(const char *value) { return value != NULL && value[0] != '\0'; }
 
+static char *duplicate_text(const unsigned char *value)
+{
+    size_t length;
+    char *copy;
+    if (value == NULL) return NULL;
+    length = strlen((const char *)value);
+    copy = (char *)malloc(length + 1U);
+    if (copy != NULL) memcpy(copy, value, length + 1U);
+    return copy;
+}
+
 pmv_status pmv_queue_open(const char *database_path, pmv_queue **out_queue)
 {
     pmv_queue *queue;
@@ -96,6 +107,7 @@ pmv_status pmv_queue_claim_next(pmv_queue *queue, pmv_queue_item *item)
     sqlite3_stmt *select_stmt = NULL, *update_stmt = NULL;
     int rc;
     const unsigned char *source, *payload, *destination;
+    char *source_copy = NULL, *payload_copy = NULL, *destination_copy = NULL;
     if (queue == NULL || item == NULL) return PMV_ERROR_INVALID_ARGUMENT;
     memset(item, 0, sizeof(*item));
     if (exec_sql(queue->db, "BEGIN IMMEDIATE;") != PMV_OK) return PMV_ERROR_STORAGE;
@@ -105,16 +117,20 @@ pmv_status pmv_queue_claim_next(pmv_queue *queue, pmv_queue_item *item)
         -1, &select_stmt, NULL);
     if (rc != SQLITE_OK) goto rollback;
     rc = sqlite3_step(select_stmt);
-    if (rc == SQLITE_DONE) { sqlite3_finalize(select_stmt); exec_sql(queue->db, "COMMIT;"); return PMV_ERROR_NOT_INITIALIZED; }
+    if (rc == SQLITE_DONE) { sqlite3_finalize(select_stmt); exec_sql(queue->db, "COMMIT;"); return PMV_OK; }
     if (rc != SQLITE_ROW) goto rollback;
     source = sqlite3_column_text(select_stmt, 0);
     payload = sqlite3_column_text(select_stmt, 2);
     destination = sqlite3_column_text(select_stmt, 3);
     if (source == NULL || payload == NULL || destination == NULL) goto rollback;
-    item->source_id = (const char *)source;
+    source_copy = duplicate_text(source);
+    payload_copy = duplicate_text(payload);
+    destination_copy = duplicate_text(destination);
+    if (source_copy == NULL || payload_copy == NULL || destination_copy == NULL) goto rollback;
+    item->source_id = source_copy;
     item->post_id = sqlite3_column_int64(select_stmt, 1);
-    item->payload_json = (const char *)payload;
-    item->destination_directory = (const char *)destination;
+    item->payload_json = payload_copy;
+    item->destination_directory = destination_copy;
     item->added_at_unix_ms = sqlite3_column_int64(select_stmt, 4);
     item->attempts = (uint32_t)sqlite3_column_int(select_stmt, 5);
     item->status = PMV_QUEUE_DOWNLOADING;
@@ -134,8 +150,20 @@ pmv_status pmv_queue_claim_next(pmv_queue *queue, pmv_queue_item *item)
 rollback:
     sqlite3_finalize(select_stmt); sqlite3_finalize(update_stmt);
     exec_sql(queue->db, "ROLLBACK;");
+    free(source_copy); free(payload_copy); free(destination_copy);
     memset(item, 0, sizeof(*item));
     return PMV_ERROR_STORAGE;
+}
+
+void pmv_queue_item_release(pmv_queue_item *item)
+{
+    if (item == NULL) return;
+    free((void *)item->source_id);
+    free((void *)item->payload_json);
+    free((void *)item->destination_directory);
+    free((void *)item->downloaded_path);
+    free((void *)item->error);
+    memset(item, 0, sizeof(*item));
 }
 
 static pmv_status update_item(pmv_queue *queue, const char *sql, const char *source_id,
