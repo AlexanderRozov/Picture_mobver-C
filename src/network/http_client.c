@@ -37,7 +37,7 @@ typedef struct pmv_http_transfer {
     pmv_http_request const *request;
 } pmv_http_transfer;
 
-static atomic_int g_curl_state = ATOMIC_VAR_INIT(0);
+static atomic_int g_curl_state = 0;
 
 static int pmv_curl_initialize(void)
 {

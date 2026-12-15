@@ -46,7 +46,7 @@ static pmv_status copy_file(const char *source,const char *destination){
 }
 void pmv_viewer_media_release(pmv_viewer_media *media){if(!media)return;free(media->file_path);memset(media,0,sizeof(*media));}
 static pmv_status load_row(pmv_viewer_cache *cache,const char *source,uint64_t post,uint32_t index,pmv_viewer_media *out){
- sqlite3_stmt *st=NULL;int rc;struct stat info;char *path=NULL;
+ sqlite3_stmt *st=NULL;int rc;struct stat info={0};char *path=NULL;
  rc=sqlite3_prepare_v2(cache->db,"SELECT file_path,byte_length,is_local,is_sample FROM viewer_media_cache WHERE source_id=?1 AND post_id=?2 AND media_index=?3;",-1,&st,NULL);
  if(rc==SQLITE_OK)rc=sqlite3_bind_text(st,1,source,-1,SQLITE_TRANSIENT);
  if(rc==SQLITE_OK)rc=sqlite3_bind_int64(st,2,(sqlite3_int64)post);
@@ -117,7 +117,7 @@ static pmv_status viewer_cache_store_impl(pmv_viewer_cache *cache,const char *so
  if((uint64_t)info.st_size>cache->capacity){free(path);free(temp);return PMV_ERROR_LIMIT_EXCEEDED;}
  remove(temp);status=copy_file(staged,temp);if(status!=PMV_OK){free(path);free(temp);return status;}
  if(PMV_RENAME(temp,path)!=0){remove(temp);free(path);free(temp);return PMV_ERROR_IO;}
- if(sql_exec(cache->db,"BEGIN IMMEDIATE;")!=PMV_OK){remove(path);free(path);free(temp);return PMV_ERROR_STORAGE;}
+ if(exec_sql(cache->db,"BEGIN IMMEDIATE;")!=PMV_OK){remove(path);free(path);free(temp);return PMV_ERROR_STORAGE;}
  rc=sqlite3_prepare_v2(cache->db,"INSERT INTO viewer_media_cache(source_id,post_id,media_index,file_path,byte_length,is_local,is_sample,is_active,last_accessed) VALUES(?1,?2,?3,?4,?5,?6,?7,0,CAST((julianday('now')-2440587.5)*86400000 AS INTEGER)) ON CONFLICT(source_id,post_id,media_index) DO UPDATE SET file_path=excluded.file_path,byte_length=excluded.byte_length,is_local=excluded.is_local,is_sample=excluded.is_sample,last_accessed=excluded.last_accessed;",-1,&st,NULL);
  if(rc==SQLITE_OK)rc=sqlite3_bind_text(st,1,source,-1,SQLITE_TRANSIENT);
  if(rc==SQLITE_OK)rc=sqlite3_bind_int64(st,2,(sqlite3_int64)post);
@@ -127,10 +127,10 @@ static pmv_status viewer_cache_store_impl(pmv_viewer_cache *cache,const char *so
  if(rc==SQLITE_OK)rc=sqlite3_bind_int(st,6,local?1:0);
  if(rc==SQLITE_OK)rc=sqlite3_bind_int(st,7,sample?1:0);
  if(rc==SQLITE_OK)rc=sqlite3_step(st);sqlite3_finalize(st);
- if(rc!=SQLITE_DONE){sql_exec(cache->db,"ROLLBACK;");remove(path);free(path);free(temp);return PMV_ERROR_STORAGE;}
- status=trim_cache(cache);if(status!=PMV_OK){sql_exec(cache->db,"ROLLBACK;");remove(path);free(path);free(temp);return status;}
- if(stat(path,&info)!=0){sql_exec(cache->db,"COMMIT;");free(path);free(temp);return PMV_ERROR_LIMIT_EXCEEDED;}
- if(sql_exec(cache->db,"COMMIT;")!=PMV_OK){remove(path);free(path);free(temp);return PMV_ERROR_STORAGE;}
+ if(rc!=SQLITE_DONE){exec_sql(cache->db,"ROLLBACK;");remove(path);free(path);free(temp);return PMV_ERROR_STORAGE;}
+ status=trim_cache(cache);if(status!=PMV_OK){exec_sql(cache->db,"ROLLBACK;");remove(path);free(path);free(temp);return status;}
+ if(stat(path,&info)!=0){exec_sql(cache->db,"COMMIT;");free(path);free(temp);return PMV_ERROR_LIMIT_EXCEEDED;}
+ if(exec_sql(cache->db,"COMMIT;")!=PMV_OK){remove(path);free(path);free(temp);return PMV_ERROR_STORAGE;}
  out->struct_size=(uint32_t)sizeof(*out);out->file_path=copy_text(path);out->byte_length=(uint64_t)info.st_size;out->is_local=local;out->is_sample=sample;
  free(path);free(temp);if(!out->file_path)return PMV_ERROR_OUT_OF_MEMORY;return PMV_OK;
 }
@@ -148,18 +148,18 @@ static pmv_status viewer_cache_prefetch_impl(pmv_viewer_cache *cache,const char 
 }
 static pmv_status viewer_cache_set_active_impl(pmv_viewer_cache *cache,const char *source,uint64_t post,uint32_t index,uint8_t active){
  sqlite3_stmt *st=NULL;int rc;if(!cache||(active&&(!source||!source[0])))return PMV_ERROR_INVALID_ARGUMENT;
- if(sql_exec(cache->db,"BEGIN IMMEDIATE;")!=PMV_OK)return PMV_ERROR_STORAGE;
+ if(exec_sql(cache->db,"BEGIN IMMEDIATE;")!=PMV_OK)return PMV_ERROR_STORAGE;
  rc=sqlite3_prepare_v2(cache->db,"UPDATE viewer_media_cache SET is_active=0;",-1,&st,NULL);
  if(rc==SQLITE_OK)rc=sqlite3_step(st);sqlite3_finalize(st);
- if(rc!=SQLITE_DONE){sql_exec(cache->db,"ROLLBACK;");return PMV_ERROR_STORAGE;}
+ if(rc!=SQLITE_DONE){exec_sql(cache->db,"ROLLBACK;");return PMV_ERROR_STORAGE;}
  if(active){rc=sqlite3_prepare_v2(cache->db,"UPDATE viewer_media_cache SET is_active=1 WHERE source_id=?1 AND post_id=?2 AND media_index=?3;",-1,&st,NULL);
   if(rc==SQLITE_OK)rc=sqlite3_bind_text(st,1,source,-1,SQLITE_TRANSIENT);
   if(rc==SQLITE_OK)rc=sqlite3_bind_int64(st,2,(sqlite3_int64)post);
   if(rc==SQLITE_OK)rc=sqlite3_bind_int(st,3,(int)index);
   if(rc==SQLITE_OK)rc=sqlite3_step(st);sqlite3_finalize(st);
-  if(rc!=SQLITE_DONE){sql_exec(cache->db,"ROLLBACK;");return PMV_ERROR_STORAGE;}
+  if(rc!=SQLITE_DONE){exec_sql(cache->db,"ROLLBACK;");return PMV_ERROR_STORAGE;}
  }
- if(sql_exec(cache->db,"COMMIT;")!=PMV_OK)return PMV_ERROR_STORAGE;return trim_cache(cache);
+ if(exec_sql(cache->db,"COMMIT;")!=PMV_OK)return PMV_ERROR_STORAGE;return trim_cache(cache);
 }
 static pmv_status viewer_cache_remove_impl(pmv_viewer_cache *cache,const char *source,uint64_t post,uint32_t index){
  sqlite3_stmt *st=NULL;int rc;char *path=NULL;if(!cache||!source)return PMV_ERROR_INVALID_ARGUMENT;

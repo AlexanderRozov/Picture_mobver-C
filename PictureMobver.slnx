@@ -1,7 +1,11 @@
-<?xml version="1.0" encoding="utf-8"?>
 <Solution Version="1.0">
+  <Configurations>
+    <BuildType Name="Debug" />
+    <BuildType Name="Release" />
+    <Platform Name="x64" />
+  </Configurations>
   <Folder Name="/Build/">
-    <Project Path="PictureMobver.CMake.vcxproj" />
+    <Project Path="PictureMobver.CMake.vcxproj" Id="6d16e55a-7c1e-4a90-9c69-5c3a91b10f27" />
     <File Path="CMakeLists.txt" />
     <File Path="CMakePresets.json" />
     <File Path="vcpkg.json" />
@@ -28,6 +32,7 @@
     <File Path="include/picturemobver/pmv_thumbnail.h" />
     <File Path="include/picturemobver/pmv_viewer_cache.h" />
   </Folder>
+  <Folder Name="/Source/" />
   <Folder Name="/Source/Core/">
     <File Path="src/core/client.c" />
     <File Path="src/core/failure.c" />

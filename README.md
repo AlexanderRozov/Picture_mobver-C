@@ -23,38 +23,57 @@ A built-in C thumbnail renderer now decodes JPEG, PNG, TGA, BMP, PSD, GIF first-
 
 Required:
 - Visual Studio 2026 with the **Desktop development with C++** workload (MSVC v145 and the Visual Studio 2026 CMake component).
-- CMake available in the Visual Studio installation or on `PATH`.
-- vcpkg installed at `C:\\dev\\vcpkg`.
+- CMake 3.21+ (Visual Studio, CLion, or a copy on `PATH`).
+- vcpkg installed at `C:\\dev\\vcpkg` (or set `VCPKG_ROOT`).
 
-The repository's vcpkg manifest installs libcurl, OpenSSL, and SQLite3. The preset points to
-`C:/dev/vcpkg/scripts/buildsystems/vcpkg.cmake`, so no `VCPKG_ROOT` environment variable is
-required for this repository.
+The repository's vcpkg manifest installs libcurl, OpenSSL, and SQLite3.
+
+Use **CMake presets** so Visual Studio and CLion share the same dependencies. If an IDE already
+configured the project without vcpkg, reset the CMake cache (delete `out/build/*` or
+`cmake-build-*`) and reload.
 
 ### Build from Visual Studio
 
-The CMake preset uses the `Visual Studio 18 2026` generator. Open `PictureMobver.slnx`. Select **Debug|x64** or **Release|x64**, then use **Build → Build
-Solution** (Ctrl+Shift+B). The solution contains a Makefile-style Visual C++ project which
-runs the corresponding CMake configure preset and builds all CMake targets, including the
-test executables. The C17 library remains compiled by CMake; the wrapper does not compile C
-sources independently.
+Open `PictureMobver.slnx`. Select **Debug|x64** or **Release|x64**, then **Build → Build
+Solution** (Ctrl+Shift+B). The Makefile-style project runs the `windows-vcpkg` Ninja
+Multi-Config preset (`--config Debug` or `Release`) and builds every CMake target,
+including tests.
 
-Use **Build → Clean Solution** to clean CMake outputs for the selected configuration.
-Tests can be run from a Developer PowerShell in the repository root:
+You can also **File → Open → Folder** / **Open → CMake** on `CMakeLists.txt` and pick the
+`windows-vcpkg` preset. The optional `windows-vs` preset uses the Visual Studio 18 2026
+generator (needs CMake 4.2+ from Visual Studio or CLion).
 
 ```powershell
-ctest --test-dir out/build/windows-vcpkg --output-on-failure
+ctest --preset windows-vcpkg
 ```
 
-For Release, use `out/build/windows-vcpkg-release` instead.
+Release uses the same build tree with `--config Release` (`cmake --build --preset windows-vcpkg-release`).
+
+### Build from CLion
+
+1. Open the repository folder (`CMakeLists.txt` at the root).
+2. **Settings → Build, Execution, Deployment → Toolchains**: add **Visual Studio**
+   (not the bundled MinGW) and make it the default.
+3. **Settings → Build, Execution, Deployment → CMake**: enable presets and select
+   **clion-debug** (or **clion-release**).
+4. **Reset Cache and Reload CMake Project**, then **Build → Build Project**.
+
+`clion-debug` uses Ninja + MSVC + vcpkg (`x64-windows`). If you stay on bundled MinGW,
+choose **clion-mingw-debug** instead; the first configure compiles curl, OpenSSL and SQLite
+for `x64-mingw-dynamic`.
+
+```powershell
+cmake --preset clion-debug
+cmake --build --preset clion-debug
+ctest --preset clion-debug
+```
 
 ### Build from command line
 
-The same CMake presets can be used without opening Visual Studio:
-
 ```powershell
 cmake --preset windows-vcpkg
-cmake --build out/build/windows-vcpkg --config Debug --parallel
-ctest --test-dir out/build/windows-vcpkg --output-on-failure
+cmake --build --preset windows-vcpkg
+ctest --preset windows-vcpkg
 ```
 
-For Release, use `windows-vcpkg-release` and `out/build/windows-vcpkg-release`.
+For Release: `windows-vcpkg-release`. For a CLion-style Ninja tree: `clion-debug`.

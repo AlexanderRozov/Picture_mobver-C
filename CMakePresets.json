@@ -1,27 +1,136 @@
 {
-  "version": 2,
+  "version": 6,
+  "cmakeMinimumRequired": {
+    "major": 3,
+    "minor": 21,
+    "patch": 0
+  },
   "configurePresets": [
     {
-      "name": "windows-vcpkg",
-      "displayName": "Windows x64 (vcpkg)",
-      "description": "Configure PictureMobver C with MSVC and vcpkg dependencies.",
-      "generator": "Visual Studio 18 2026",
-      "binaryDir": "${sourceDir}/out/build/windows-vcpkg",
+      "name": "vcpkg-base",
+      "hidden": true,
+      "toolchainFile": "C:/dev/vcpkg/scripts/buildsystems/vcpkg.cmake",
       "cacheVariables": {
-        "CMAKE_TOOLCHAIN_FILE": "C:/dev/vcpkg/scripts/buildsystems/vcpkg.cmake",
-        "VCPKG_TARGET_TRIPLET": "x64-windows",
-        "CMAKE_BUILD_TYPE": "Debug",
         "PMV_BUILD_TESTS": "ON"
+      },
+      "environment": {
+        "VCPKG_ROOT": "C:/dev/vcpkg"
+      },
+      "condition": {
+        "type": "equals",
+        "lhs": "${hostSystemName}",
+        "rhs": "Windows"
       }
     },
     {
-      "name": "windows-vcpkg-release",
-      "displayName": "Windows x64 Release (vcpkg)",
-      "description": "Configure an optimized MSVC build with vcpkg dependencies.",
-      "inherits": "windows-vcpkg",
-      "binaryDir": "${sourceDir}/out/build/windows-vcpkg-release",
+      "name": "windows-vcpkg",
+      "displayName": "Windows MSVC (Ninja Multi-Config + vcpkg)",
+      "description": "MSVC multi-config build for Visual Studio and the command line.",
+      "inherits": "vcpkg-base",
+      "generator": "Ninja Multi-Config",
+      "architecture": {
+        "value": "x64",
+        "strategy": "external"
+      },
+      "binaryDir": "${sourceDir}/out/build/windows-vcpkg",
+      "cacheVariables": {
+        "VCPKG_TARGET_TRIPLET": "x64-windows"
+      }
+    },
+    {
+      "name": "windows-vs",
+      "displayName": "Visual Studio 2026 generator (vcpkg)",
+      "description": "Optional Visual Studio 18 2026 generator. Requires CMake 4.2+ (VS or CLion CMake).",
+      "inherits": "vcpkg-base",
+      "generator": "Visual Studio 18 2026",
+      "architecture": "x64",
+      "binaryDir": "${sourceDir}/out/build/windows-vs",
+      "cacheVariables": {
+        "VCPKG_TARGET_TRIPLET": "x64-windows"
+      }
+    },
+    {
+      "name": "clion-debug",
+      "displayName": "CLion Debug MSVC (Ninja + vcpkg)",
+      "description": "Single-config Ninja Debug for CLion. Use the Visual Studio toolchain, not bundled MinGW.",
+      "inherits": "vcpkg-base",
+      "generator": "Ninja",
+      "architecture": {
+        "value": "x64",
+        "strategy": "external"
+      },
+      "binaryDir": "${sourceDir}/cmake-build-debug",
+      "cacheVariables": {
+        "CMAKE_BUILD_TYPE": "Debug",
+        "VCPKG_TARGET_TRIPLET": "x64-windows"
+      }
+    },
+    {
+      "name": "clion-release",
+      "displayName": "CLion Release MSVC (Ninja + vcpkg)",
+      "description": "Single-config Ninja Release for CLion with the Visual Studio toolchain.",
+      "inherits": "clion-debug",
+      "binaryDir": "${sourceDir}/cmake-build-release",
       "cacheVariables": {
         "CMAKE_BUILD_TYPE": "Release"
+      }
+    },
+    {
+      "name": "clion-mingw-debug",
+      "displayName": "CLion Debug MinGW (Ninja + vcpkg)",
+      "description": "CLion bundled MinGW. vcpkg builds curl, OpenSSL and SQLite for x64-mingw-dynamic on first configure.",
+      "inherits": "vcpkg-base",
+      "generator": "Ninja",
+      "binaryDir": "${sourceDir}/cmake-build-debug-mingw",
+      "cacheVariables": {
+        "CMAKE_BUILD_TYPE": "Debug",
+        "VCPKG_TARGET_TRIPLET": "x64-mingw-dynamic"
+      }
+    }
+  ],
+  "buildPresets": [
+    {
+      "name": "windows-vcpkg",
+      "configurePreset": "windows-vcpkg",
+      "configuration": "Debug"
+    },
+    {
+      "name": "windows-vcpkg-release",
+      "configurePreset": "windows-vcpkg",
+      "configuration": "Release"
+    },
+    {
+      "name": "windows-vs",
+      "configurePreset": "windows-vs",
+      "configuration": "Debug"
+    },
+    {
+      "name": "clion-debug",
+      "configurePreset": "clion-debug"
+    },
+    {
+      "name": "clion-release",
+      "configurePreset": "clion-release"
+    },
+    {
+      "name": "clion-mingw-debug",
+      "configurePreset": "clion-mingw-debug"
+    }
+  ],
+  "testPresets": [
+    {
+      "name": "windows-vcpkg",
+      "configurePreset": "windows-vcpkg",
+      "configuration": "Debug",
+      "output": {
+        "outputOnFailure": true
+      }
+    },
+    {
+      "name": "clion-debug",
+      "configurePreset": "clion-debug",
+      "output": {
+        "outputOnFailure": true
       }
     }
   ]

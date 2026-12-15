@@ -42,16 +42,15 @@
     <IntDir>$(SolutionDir)out\msbuild\obj\$(Configuration)\</IntDir>
     <CMakeExecutable Condition="Exists('$(VSInstallDir)Common7/IDE/CommonExtensions/Microsoft/CMake/CMake/bin/cmake.exe')">$(VSInstallDir)Common7/IDE/CommonExtensions/Microsoft/CMake/CMake/bin/cmake.exe</CMakeExecutable>
     <CMakeExecutable Condition="'$(CMakeExecutable)'==''">cmake</CMakeExecutable>
-    <CMakePreset Condition="'$(Configuration)'=='Debug'">windows-vcpkg</CMakePreset>
-    <CMakePreset Condition="'$(Configuration)'=='Release'">windows-vcpkg-release</CMakePreset>
-    <CMakeBuildDir Condition="'$(Configuration)'=='Debug'">$(SolutionDir)out\build\windows-vcpkg</CMakeBuildDir>
-    <CMakeBuildDir Condition="'$(Configuration)'=='Release'">$(SolutionDir)out\build\windows-vcpkg-release</CMakeBuildDir>
+    <CMakeNinjaDir Condition="Exists('$(VSInstallDir)Common7/IDE/CommonExtensions/Microsoft/CMake/Ninja/ninja.exe')">$(VSInstallDir)Common7/IDE/CommonExtensions/Microsoft/CMake/Ninja</CMakeNinjaDir>
+    <CMakePreset>windows-vcpkg</CMakePreset>
+    <CMakeBuildDir>$(SolutionDir)out\build\windows-vcpkg</CMakeBuildDir>
   </PropertyGroup>
 
   <PropertyGroup>
-    <NMakeBuildCommandLine>&quot;$(CMakeExecutable)&quot; --preset &quot;$(CMakePreset)&quot; &amp;&amp; &quot;$(CMakeExecutable)&quot; --build &quot;$(CMakeBuildDir)&quot; --config $(Configuration) --parallel</NMakeBuildCommandLine>
-    <NMakeReBuildCommandLine>&quot;$(CMakeExecutable)&quot; --preset &quot;$(CMakePreset)&quot; &amp;&amp; &quot;$(CMakeExecutable)&quot; --build &quot;$(CMakeBuildDir)&quot; --config $(Configuration) --clean-first --parallel</NMakeReBuildCommandLine>
-    <NMakeCleanCommandLine>if exist &quot;$(CMakeBuildDir)\CMakeCache.txt&quot; &quot;$(CMakeExecutable)&quot; --build &quot;$(CMakeBuildDir)&quot; --config $(Configuration) --target clean</NMakeCleanCommandLine>
+    <NMakeBuildCommandLine>set "PATH=$(CMakeNinjaDir);%PATH%" &amp;&amp; &quot;$(CMakeExecutable)&quot; --preset &quot;$(CMakePreset)&quot; &amp;&amp; &quot;$(CMakeExecutable)&quot; --build &quot;$(CMakeBuildDir)&quot; --config $(Configuration) --parallel</NMakeBuildCommandLine>
+    <NMakeReBuildCommandLine>set "PATH=$(CMakeNinjaDir);%PATH%" &amp;&amp; &quot;$(CMakeExecutable)&quot; --preset &quot;$(CMakePreset)&quot; &amp;&amp; &quot;$(CMakeExecutable)&quot; --build &quot;$(CMakeBuildDir)&quot; --config $(Configuration) --clean-first --parallel</NMakeReBuildCommandLine>
+    <NMakeCleanCommandLine>if exist &quot;$(CMakeBuildDir)\CMakeCache.txt&quot; (set "PATH=$(CMakeNinjaDir);%PATH%" &amp;&amp; &quot;$(CMakeExecutable)&quot; --build &quot;$(CMakeBuildDir)&quot; --config $(Configuration) --target clean)</NMakeCleanCommandLine>
     <NMakeOutput>$(CMakeBuildDir)\$(Configuration)\picturemobver.dll</NMakeOutput>
   </PropertyGroup>
 

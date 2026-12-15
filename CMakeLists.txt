@@ -1,18 +1,60 @@
 cmake_minimum_required(VERSION 3.21)
 
-# Prefer vcpkg when VCPKG_ROOT is available. A caller-supplied toolchain
-# always takes precedence.
-if(NOT DEFINED CMAKE_TOOLCHAIN_FILE AND DEFINED ENV{VCPKG_ROOT})
-    file(TO_CMAKE_PATH "$ENV{VCPKG_ROOT}" PMV_VCPKG_ROOT)
-    set(PMV_VCPKG_TOOLCHAIN
-        "${PMV_VCPKG_ROOT}/scripts/buildsystems/vcpkg.cmake")
-    if(EXISTS "${PMV_VCPKG_TOOLCHAIN}")
+# Locate vcpkg before project(). A caller-supplied toolchain always wins.
+function(pmv_try_vcpkg_root root)
+    if(PMV_VCPKG_TOOLCHAIN)
+        return()
+    endif()
+    if(NOT root)
+        return()
+    endif()
+    file(TO_CMAKE_PATH "${root}" root)
+    set(_toolchain "${root}/scripts/buildsystems/vcpkg.cmake")
+    if(EXISTS "${_toolchain}")
+        set(PMV_VCPKG_TOOLCHAIN "${_toolchain}" PARENT_SCOPE)
+    endif()
+endfunction()
+
+set(PMV_VCPKG_TOOLCHAIN "")
+if(DEFINED CMAKE_TOOLCHAIN_FILE AND CMAKE_TOOLCHAIN_FILE AND
+   NOT EXISTS "${CMAKE_TOOLCHAIN_FILE}")
+    message(WARNING
+        "CMAKE_TOOLCHAIN_FILE is set to a missing file:\n"
+        "  ${CMAKE_TOOLCHAIN_FILE}\n"
+        "Ignoring it and looking for vcpkg.")
+    unset(CMAKE_TOOLCHAIN_FILE CACHE)
+    unset(CMAKE_TOOLCHAIN_FILE)
+endif()
+
+if(NOT CMAKE_TOOLCHAIN_FILE)
+    pmv_try_vcpkg_root("$ENV{VCPKG_ROOT}")
+    pmv_try_vcpkg_root("C:/dev/vcpkg")
+    if(PMV_VCPKG_TOOLCHAIN)
         set(CMAKE_TOOLCHAIN_FILE "${PMV_VCPKG_TOOLCHAIN}"
             CACHE FILEPATH "vcpkg toolchain file")
     endif()
 endif()
 
 project(PictureMobverC VERSION 0.1.0 LANGUAGES C)
+
+if(MSVC)
+    add_compile_options(/experimental:c11atomics)
+    add_compile_definitions(_CRT_SECURE_NO_WARNINGS)
+endif()
+
+if(WIN32 AND CMAKE_C_COMPILER_ID STREQUAL "GNU" AND
+   DEFINED VCPKG_TARGET_TRIPLET AND VCPKG_TARGET_TRIPLET MATCHES "windows$")
+    message(FATAL_ERROR
+        "This profile uses MinGW with the MSVC vcpkg triplet "
+        "'${VCPKG_TARGET_TRIPLET}'.\n"
+        "In CLion: Settings → Build, Execution, Deployment → Toolchains → "
+        "add Visual Studio and assign it to the CMake profile, or choose the "
+        "'clion-debug' / 'clion-release' preset.\n"
+        "Alternatively use the 'clion-mingw-debug' preset "
+        "(x64-mingw-dynamic).")
+endif()
+
+set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
 
 find_package(CURL REQUIRED)
 find_package(SQLite3 REQUIRED)
