@@ -19,6 +19,7 @@
     <File Path="docs/PROVIDER_CONTRACTS.md" />
     <File Path="docs/QUEUE.md" />
     <File Path="docs/TAGS.md" />
+    <File Path="docs/UI.md" />
   </Folder>
   <Folder Name="/Public API/">
     <File Path="include/picturemobver/pmv.h" />
