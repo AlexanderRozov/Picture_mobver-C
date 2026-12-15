@@ -18,6 +18,7 @@ Nuklear is fetched by CMake from the upstream repository at a pinned commit. Its
 
 - `src/ui/win32/main.c` owns the Win32 window, application lifetime, engine client and native folder picker.
 - `src/ui/nuklear/desktop_ui.c` owns the Nuklear context, theme, navigation, Win32 input translation, font atlas, OpenGL context and draw-command renderer.
+- `src/ui/nuklear/library_gallery.c` owns the Local Library thumbnail texture cache and paginated Nuklear image grid.
 - `src/ui/nuklear/desktop_ui.h` is the small boundary between the Win32 host and the Nuklear view.
 - `include/picturemobver/*.h` remains the only interface between the desktop client and the engine.
 
