@@ -143,7 +143,10 @@ pmv_status pmv_queue_claim_next(pmv_queue *queue, pmv_queue_item *item)
     rc = sqlite3_step(update_stmt);
     if (rc != SQLITE_DONE || sqlite3_changes(queue->db) != 1) goto rollback;
     sqlite3_finalize(select_stmt); sqlite3_finalize(update_stmt);
-    if (exec_sql(queue->db, "COMMIT;") != PMV_OK) return PMV_ERROR_STORAGE;
+    if (exec_sql(queue->db, "COMMIT;") != PMV_OK) {
+        pmv_queue_item_release(item);
+        return PMV_ERROR_STORAGE;
+    }
     item->struct_size = (uint32_t)sizeof(*item);
     item->attempts += 1U;
     return PMV_OK;
