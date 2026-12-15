@@ -62,8 +62,9 @@ Win32 is the first GUI target. C# uses P/Invoke and Python uses ctypes. Image de
 - [x] SQLite file catalog with generation-based scan reconciliation.
 - [x] SHA-256 file fingerprints and exact duplicate group enumeration.
 - [x] Bounded SQLite thumbnail cache with a renderer callback and LRU eviction.
+- [x] Persistent viewer-original cache, active-item pinning and cancellable staging callback for prefetch.
 - [ ] Built-in C image decoding/thumbnail renderer and perceptual duplicate detection.
-- [ ] Viewer original staging, disk cache, active-item pinning, prefetch and cancellation.
+- [ ] Full sequential viewer state machine and provider-specific original/sample selection.
 - [ ] File move/copy, collision-safe naming and undo.
 - [ ] Manual retouch is outside the current work slice.
 

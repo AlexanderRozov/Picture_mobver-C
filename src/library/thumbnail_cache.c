@@ -8,6 +8,9 @@
 #include <sys/stat.h>
 #ifdef _WIN32
 #include <windows.h>
+#ifndef S_IFDIR
+#define S_IFDIR _S_IFDIR
+#endif
 #define pmv_rename(a,b) MoveFileExA((a),(b),MOVEFILE_REPLACE_EXISTING|MOVEFILE_WRITE_THROUGH)
 #else
 #include <unistd.h>
