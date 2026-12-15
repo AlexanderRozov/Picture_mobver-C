@@ -138,6 +138,12 @@ static void scan_local_folder(void *user_data)
 
     if (InterlockedCompareExchange(&g_scan_active, 0, 0))
         return;
+    if (!g_thumbnail_cache) {
+        (void)snprintf(g_status_text, sizeof(g_status_text),
+            "Thumbnail cache initialization failed. Check the temporary folder permissions.");
+        g_scan_succeeded = 0;
+        return;
+    }
     if (g_scan_thread) {
         CloseHandle(g_scan_thread);
         g_scan_thread = NULL;
