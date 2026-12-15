@@ -58,6 +58,8 @@
   </Folder>
   <Folder Name="/Desktop UI/">
     <File Path="src/ui/win32/main.c" />
+    <File Path="src/ui/nuklear/desktop_ui.c" />
+    <File Path="src/ui/nuklear/desktop_ui.h" />
   </Folder>
   <Folder Name="/Tests/">
     <File Path="tests/core/test_client.c" />
