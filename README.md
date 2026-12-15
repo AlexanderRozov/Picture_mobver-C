@@ -12,7 +12,7 @@ A C17 port of the existing PictureMobver desktop application. The goal is to pre
 Excluded: image generation, generative AI, Character Studio / MindReflections and new product features.
 
 ## Architecture
-The reusable engine is a C17 library with a stable C ABI. The Windows desktop host is a separate native Win32 C executable using Nuklear for immediate-mode UI and GDI for rendering/input. There is no WebView, HTML, JavaScript, browser runtime or C++ code. CLI clients and language bindings can use the same public contracts. Public APIs use opaque handles, explicit ownership and stable status codes; no UI framework types cross the ABI.
+The reusable engine is a C17 library with a stable C ABI. The Windows desktop host is a separate native Win32 C executable using Nuklear for immediate-mode UI and a native OpenGL 1.1 renderer. There is no WebView, HTML, JavaScript, browser runtime or C++ code. CLI clients and language bindings can use the same public contracts. Public APIs use opaque handles, explicit ownership and stable status codes; no UI framework types cross the ABI.
 
 ## Current status
 The foundation includes CMake, libcurl, SQLite, OpenSSL SHA-256, HTTP sessions, provider-neutral contracts, failure classification, persistent download queue, local/provider tag persistence, recursive Local Library scanning, query filtering, positive/negative tag filters, sorting, persistent file indexing, exact SHA-256 duplicate grouping, 64-bit dHash candidate matching, bounded thumbnail file cache and a persistent viewer-original disk cache with active-item pinning and a staging callback for prefetch.
