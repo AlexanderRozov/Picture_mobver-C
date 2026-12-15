@@ -59,3 +59,8 @@ Build a static library:
 cmake -S . -B build-static -DPMV_BUILD_SHARED=OFF
 cmake --build build-static --config Release
 ```
+
+
+## Persistent queue foundation
+
+The SQLite-backed queue API is available in `picturemobver/pmv_queue.h`. It provides idempotent enqueue, transactional item claiming, retry/permanent-failure transitions, completion recording, status counts and restart recovery. See [docs/QUEUE.md](docs/QUEUE.md). The queue is the persistence primitive; the streaming download engine and three-lane scheduler are still being ported.
