@@ -1,7 +1,8 @@
 #ifndef PMV_LIBRARY_GALLERY_H
 #define PMV_LIBRARY_GALLERY_H
 
-#include <stddef.h>\n#include "desktop_ui.h"
+#include <stddef.h>
+#include "desktop_ui.h"
 
 struct nk_context;
 
