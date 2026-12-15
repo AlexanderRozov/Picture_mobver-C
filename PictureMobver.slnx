@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <Solution Version="1.0">
   <Folder Name="/Build/">
+    <Project Path="PictureMobver.CMake.vcxproj" />
     <File Path="CMakeLists.txt" />
     <File Path="CMakePresets.json" />
     <File Path="vcpkg.json" />

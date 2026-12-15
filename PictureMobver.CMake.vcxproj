@@ -1,0 +1,58 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Project DefaultTargets="Build" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+  <ItemGroup Label="ProjectConfigurations">
+    <ProjectConfiguration Include="Debug|x64">
+      <Configuration>Debug</Configuration>
+      <Platform>x64</Platform>
+    </ProjectConfiguration>
+    <ProjectConfiguration Include="Release|x64">
+      <Configuration>Release</Configuration>
+      <Platform>x64</Platform>
+    </ProjectConfiguration>
+  </ItemGroup>
+
+  <PropertyGroup Label="Globals">
+    <ProjectGuid>{6D16E55A-7C1E-4A90-9C69-5C3A91B10F27}</ProjectGuid>
+    <Keyword>MakeFileProj</Keyword>
+    <RootNamespace>PictureMobverCMake</RootNamespace>
+    <ProjectName>PictureMobver</ProjectName>
+  </PropertyGroup>
+
+  <Import Project="$(VCTargetsPath)\Microsoft.Cpp.Default.props" />
+
+  <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Debug|x64'" Label="Configuration">
+    <ConfigurationType>Makefile</ConfigurationType>
+    <UseDebugLibraries>true</UseDebugLibraries>
+    <PlatformToolset>v143</PlatformToolset>
+  </PropertyGroup>
+  <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Release|x64'" Label="Configuration">
+    <ConfigurationType>Makefile</ConfigurationType>
+    <UseDebugLibraries>false</UseDebugLibraries>
+    <PlatformToolset>v143</PlatformToolset>
+  </PropertyGroup>
+
+  <Import Project="$(VCTargetsPath)\Microsoft.Cpp.props" />
+  <ImportGroup Label="ExtensionSettings" />
+  <ImportGroup Label="Shared" />
+  <ImportGroup Label="PropertySheets" />
+  <PropertyGroup Label="UserMacros" />
+
+  <PropertyGroup>
+    <OutDir>$(SolutionDir)out\msbuild\$(Configuration)\</OutDir>
+    <IntDir>$(SolutionDir)out\msbuild\obj\$(Configuration)\</IntDir>
+    <CMakePreset Condition="'$(Configuration)'=='Debug'">windows-vcpkg</CMakePreset>
+    <CMakePreset Condition="'$(Configuration)'=='Release'">windows-vcpkg-release</CMakePreset>
+    <CMakeBuildDir Condition="'$(Configuration)'=='Debug'">$(SolutionDir)out\build\windows-vcpkg</CMakeBuildDir>
+    <CMakeBuildDir Condition="'$(Configuration)'=='Release'">$(SolutionDir)out\build\windows-vcpkg-release</CMakeBuildDir>
+  </PropertyGroup>
+
+  <ItemDefinitionGroup>
+    <NMakeBuildCommandLine>cmake --preset &quot;$(CMakePreset)&quot; &amp;&amp; cmake --build &quot;$(CMakeBuildDir)&quot; --parallel</NMakeBuildCommandLine>
+    <NMakeReBuildCommandLine>cmake --preset &quot;$(CMakePreset)&quot; &amp;&amp; cmake --build &quot;$(CMakeBuildDir)&quot; --clean-first --parallel</NMakeReBuildCommandLine>
+    <NMakeCleanCommandLine>if exist &quot;$(CMakeBuildDir)\build.ninja&quot; cmake --build &quot;$(CMakeBuildDir)&quot; --target clean</NMakeCleanCommandLine>
+    <NMakeOutput>$(CMakeBuildDir)\PictureMobverC.dll</NMakeOutput>
+  </ItemDefinitionGroup>
+
+  <Import Project="$(VCTargetsPath)\Microsoft.Cpp.targets" />
+  <ImportGroup Label="ExtensionTargets" />
+</Project>

@@ -21,40 +21,40 @@ A built-in C thumbnail renderer now decodes JPEG, PNG, TGA, BMP, PSD, GIF first-
 
 ## Building on Windows
 
-The recommended Windows setup is Visual Studio with the **Desktop development with C++** workload,
-CMake, Ninja, and [vcpkg](https://github.com/microsoft/vcpkg).
+Required:
+- Visual Studio 2022 with the **Desktop development with C++** workload (MSVC v143).
+- CMake and Ninja available in the Visual Studio installation or on `PATH`.
+- vcpkg installed at `C:\\dev\\vcpkg`.
 
-Install vcpkg and bootstrap it:
+The repository's vcpkg manifest installs libcurl, OpenSSL, and SQLite3. The preset points to
+`C:/dev/vcpkg/scripts/buildsystems/vcpkg.cmake`, so no `VCPKG_ROOT` environment variable is
+required for this repository.
+
+### Build from Visual Studio
+
+Open `PictureMobver.slnx`. Select **Debug|x64** or **Release|x64**, then use **Build → Build
+Solution** (Ctrl+Shift+B). The solution contains a Makefile-style Visual C++ project which
+runs the corresponding CMake configure preset and builds all CMake targets, including the
+test executables. The C17 library remains compiled by CMake; the wrapper does not compile C
+sources independently.
+
+Use **Build → Clean Solution** to clean CMake outputs for the selected configuration.
+Tests can be run from a Developer PowerShell in the repository root:
 
 ```powershell
-git clone https://github.com/microsoft/vcpkg.git C:\\dev\\vcpkg
-C:\\dev\\vcpkg\\bootstrap-vcpkg.bat
-$env:VCPKG_ROOT = "C:\\dev\\vcpkg"
+ctest --test-dir out/build/windows-vcpkg --output-on-failure
 ```
 
-The repository manifest installs libcurl, OpenSSL, and SQLite3. Configure and build with:
+For Release, use `out/build/windows-vcpkg-release` instead.
+
+### Build from command line
+
+The same CMake presets can be used without opening Visual Studio:
 
 ```powershell
 cmake --preset windows-vcpkg
-cmake --build --preset windows-vcpkg
-ctest --preset windows-vcpkg
+cmake --build out/build/windows-vcpkg --parallel
+ctest --test-dir out/build/windows-vcpkg --output-on-failure
 ```
 
-For an optimized build, use the `windows-vcpkg-release` configure and build presets.
-
-### Visual Studio
-
-`PictureMobver.slnx` is a lightweight XML solution that groups the repository's source,
-headers, tests, build files, and documentation in Solution Explorer. It is a file-organizing
-solution, not a generated CMake/MSBuild project, so it does not configure or build the CMake
-targets by itself.
-
-For full Visual Studio CMake integration (CMake configuration, IntelliSense, target selection,
-build, and debugging), use **File → Open → Folder** and select the repository root, then choose
-the **Windows x64 (vcpkg)** CMake configure preset. Ensure `VCPKG_ROOT` is set in the
-environment used to launch Visual Studio. You can also open `CMakeLists.txt` through the
-CMake folder workflow; do not expect opening the `.slnx` file to activate CMake integration.
-
-If dependencies are already installed system-wide, the project can also be configured without
-vcpkg by using a regular CMake generator and making CURL, SQLite3, OpenSSL, and Threads
-discoverable by CMake.
+For Release, use `windows-vcpkg-release` and `out/build/windows-vcpkg-release`.
