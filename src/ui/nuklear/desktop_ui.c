@@ -225,6 +225,18 @@ int pmv_desktop_ui_initialize(HWND window)
     return 1;
 }
 
+void pmv_desktop_ui_begin_input(void)
+{
+    if (g_context)
+        nk_input_begin(g_context);
+}
+
+void pmv_desktop_ui_end_input(void)
+{
+    if (g_context)
+        nk_input_end(g_context);
+}
+
 void pmv_desktop_ui_handle_event(HWND window, UINT message, WPARAM wparam, LPARAM lparam)
 {
     if (g_context && nk_gdi_handle_event(window, message, wparam, lparam))
