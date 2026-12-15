@@ -46,12 +46,12 @@
     <CMakeBuildDir Condition="'$(Configuration)'=='Release'">$(SolutionDir)out\build\windows-vcpkg-release</CMakeBuildDir>
   </PropertyGroup>
 
-  <ItemDefinitionGroup>
+  <PropertyGroup>
     <NMakeBuildCommandLine>cmake --preset &quot;$(CMakePreset)&quot; &amp;&amp; cmake --build &quot;$(CMakeBuildDir)&quot; --parallel</NMakeBuildCommandLine>
     <NMakeReBuildCommandLine>cmake --preset &quot;$(CMakePreset)&quot; &amp;&amp; cmake --build &quot;$(CMakeBuildDir)&quot; --clean-first --parallel</NMakeReBuildCommandLine>
     <NMakeCleanCommandLine>if exist &quot;$(CMakeBuildDir)\build.ninja&quot; cmake --build &quot;$(CMakeBuildDir)&quot; --target clean</NMakeCleanCommandLine>
     <NMakeOutput>$(CMakeBuildDir)\PictureMobverC.dll</NMakeOutput>
-  </ItemDefinitionGroup>
+  </PropertyGroup>
 
   <Import Project="$(VCTargetsPath)\Microsoft.Cpp.targets" />
   <ImportGroup Label="ExtensionTargets" />
