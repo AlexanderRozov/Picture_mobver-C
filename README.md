@@ -12,12 +12,14 @@ A C17 port of the existing PictureMobver desktop application. The goal is to pre
 Excluded: image generation, generative AI, Character Studio / MindReflections and new product features.
 
 ## Architecture
-The reusable engine is a C17 library with a stable C ABI. Desktop GUI, CLI clients and language bindings use the same public contracts. No C++ code or C++ runtime is used. Public APIs use opaque handles, explicit ownership and stable status codes; no UI framework types cross the ABI.
+The reusable engine is a C17 library with a stable C ABI. The Windows desktop host is a separate native Win32 C executable linked against that library. CLI clients and language bindings can use the same public contracts. No C++ code or C++ runtime is used. Public APIs use opaque handles, explicit ownership and stable status codes; no UI framework types cross the ABI.
 
 ## Current status
 The foundation includes CMake, libcurl, SQLite, OpenSSL SHA-256, HTTP sessions, provider-neutral contracts, failure classification, persistent download queue, local/provider tag persistence, recursive Local Library scanning, query filtering, positive/negative tag filters, sorting, persistent file indexing, exact SHA-256 duplicate grouping, 64-bit dHash candidate matching, bounded thumbnail file cache and a persistent viewer-original disk cache with active-item pinning and a staging callback for prefetch.
 
 A built-in C thumbnail renderer now decodes JPEG, PNG, TGA, BMP, PSD, GIF first-frame, HDR and PNM through vendored stb libraries, resizes to fit the requested bounds and writes PNG. The callback remains available for custom rendering. SVG, WebP, AVIF, TIFF and animated-frame selection are not supported by the built-in renderer yet. The Local Library index now stores 64-bit dHash fingerprints and can enumerate candidate matches by Hamming distance against a reference image; a review UI and more robust crop/rotation-aware matching remain pending. The ordered viewer sequence API selects and pins the current original and prepares the next N media items through a cancellable staging callback; `prefetch_ahead` should be scheduled on a worker thread. The scanner currently uses ANSI Win32 paths; full Unicode path support remains pending. Concrete provider adapters and the streaming download engine are also not implemented yet.
+
+The initial Win32 desktop host currently provides an application window, initializes the public C engine, displays its version and exposes a repeatable engine self-check. It is a bootstrap UI, not yet the full gallery/local-library interface.
 
 ## Building on Windows
 
@@ -32,12 +34,15 @@ Use **CMake presets** so Visual Studio and CLion share the same dependencies. If
 configured the project without vcpkg, reset the CMake cache (delete `out/build/*` or
 `cmake-build-*`) and reload.
 
-### Build from Visual Studio
+### Build and run from Visual Studio
 
 Open `PictureMobver.slnx`. Select **Debug|x64** or **Release|x64**, then **Build → Build
 Solution** (Ctrl+Shift+B). The Makefile-style project runs the `windows-vcpkg` Ninja
-Multi-Config preset (`--config Debug` or `Release`) and builds every CMake target,
-including tests.
+Multi-Config preset and builds the shared engine, Win32 desktop executable and tests.
+
+Press **F5** to launch `PictureMobver.exe` under the Visual Studio debugger. The DLL remains
+a library and is loaded by the desktop executable; it is never launched directly. The initial
+window reports engine initialization and version and has a **Check engine** action.
 
 You can also **File → Open → Folder** / **Open → CMake** on `CMakeLists.txt` and pick the
 `windows-vcpkg` preset. The optional `windows-vs` preset uses the Visual Studio 18 2026
