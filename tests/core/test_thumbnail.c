@@ -32,7 +32,7 @@ int main(void){
  if(fwrite(tiny_png,1,sizeof(tiny_png),file)!=sizeof(tiny_png)){fclose(file);return 11;}fclose(file);
  if(pmv_thumbnail_render_file(NULL,real_source,64,64,rendered)!=PMV_OK)return 12;
  file=fopen(rendered,"rb");if(!file)return 13;
- {unsigned char signature[8];if(fread(signature,1,8,file)!=8||signature[0]!=0x89||memcmp(signature+1,"PNG\\r\\n\\x1a\\n",7)!=0){fclose(file);return 14;}}
+ {unsigned char signature[8];if(fread(signature,1,8,file)!=8||signature[0]!=0x89||memcmp(signature+1,"PNG\r\n\x1a\n",7)!=0){fclose(file);return 14;}}
  fclose(file);remove(rendered);
  if(pmv_thumbnail_cache_open(db,dir,1024,&cache)!=PMV_OK)return 2;
  if(pmv_thumbnail_cache_get_or_create(cache,source,128,128,render_png,NULL,path,sizeof(path),&required,&hit)!=PMV_OK||hit)return 3;
