@@ -1,14 +1,14 @@
 cmake_minimum_required(VERSION 3.21)
 
-# Prefer vcpkg when it is installed, without requiring it for users who
-# provide dependencies through their system package manager.
+# Prefer vcpkg when VCPKG_ROOT is available. A caller-supplied toolchain
+# always takes precedence.
 if(NOT DEFINED CMAKE_TOOLCHAIN_FILE AND DEFINED ENV{VCPKG_ROOT})
     file(TO_CMAKE_PATH "$ENV{VCPKG_ROOT}" PMV_VCPKG_ROOT)
     set(PMV_VCPKG_TOOLCHAIN
         "${PMV_VCPKG_ROOT}/scripts/buildsystems/vcpkg.cmake")
     if(EXISTS "${PMV_VCPKG_TOOLCHAIN}")
         set(CMAKE_TOOLCHAIN_FILE "${PMV_VCPKG_TOOLCHAIN}"
-            CACHE STRING " vcpkg toolchain file")
+            CACHE FILEPATH "vcpkg toolchain file")
     endif()
 endif()
 
@@ -88,46 +88,35 @@ endif()
 if(PMV_BUILD_TESTS)
     enable_testing()
 
-    set(PMV_TESTS
-        test_client
-        test_http
-        test_queue
-        test_tags
-        test_library
-        test_library_index
-        test_thumbnail
-        test_viewer_cache
-    )
+    add_executable(pmv_core_tests tests/core/test_client.c)
+    target_link_libraries(pmv_core_tests PRIVATE PictureMobver::picturemobver)
+    add_test(NAME pmv_core_tests COMMAND pmv_core_tests)
 
-    foreach(test_name IN LISTS PMV_TESTS)
-        if(test_name STREQUAL "test_client")
-            set(test_source tests/core/test_client.c)
-            set(test_target pmv_core_tests)
-        elseif(test_name STREQUAL "test_http")
-            set(test_source tests/core/test_http.c)
-            set(test_target pmv_http_tests)
-        elseif(test_name STREQUAL "test_queue")
-            set(test_source tests/core/test_queue.c)
-            set(test_target pmv_queue_tests)
-        elseif(test_name STREQUAL "test_tags")
-            set(test_source tests/core/test_tags.c)
-            set(test_target pmv_tag_tests)
-        elseif(test_name STREQUAL "test_library")
-            set(test_source tests/core/test_library.c)
-            set(test_target pmv_library_tests)
-        elseif(test_name STREQUAL "test_library_index")
-            set(test_source tests/core/test_library_index.c)
-            set(test_target pmv_library_index_tests)
-        elseif(test_name STREQUAL "test_thumbnail")
-            set(test_source tests/core/test_thumbnail.c)
-            set(test_target pmv_thumbnail_tests)
-        elseif(test_name STREQUAL "test_viewer_cache")
-            set(test_source tests/core/test_viewer_cache.c)
-            set(test_target pmv_viewer_cache_tests)
-        endif()
+    add_executable(pmv_http_tests tests/core/test_http.c)
+    target_link_libraries(pmv_http_tests PRIVATE PictureMobver::picturemobver)
+    add_test(NAME pmv_http_tests COMMAND pmv_http_tests)
 
-        add_executable(${test_target} ${test_source})
-        target_link_libraries(${test_target} PRIVATE PictureMobver::picturemobver)
-        add_test(NAME ${test_target} COMMAND ${test_target})
-    endforeach()
+    add_executable(pmv_queue_tests tests/core/test_queue.c)
+    target_link_libraries(pmv_queue_tests PRIVATE PictureMobver::picturemobver)
+    add_test(NAME pmv_queue_tests COMMAND pmv_queue_tests)
+
+    add_executable(pmv_tag_tests tests/core/test_tags.c)
+    target_link_libraries(pmv_tag_tests PRIVATE PictureMobver::picturemobver)
+    add_test(NAME pmv_tag_tests COMMAND pmv_tag_tests)
+
+    add_executable(pmv_library_tests tests/core/test_library.c)
+    target_link_libraries(pmv_library_tests PRIVATE PictureMobver::picturemobver)
+    add_test(NAME pmv_library_tests COMMAND pmv_library_tests)
+
+    add_executable(pmv_library_index_tests tests/core/test_library_index.c)
+    target_link_libraries(pmv_library_index_tests PRIVATE PictureMobver::picturemobver)
+    add_test(NAME pmv_library_index_tests COMMAND pmv_library_index_tests)
+
+    add_executable(pmv_thumbnail_tests tests/core/test_thumbnail.c)
+    target_link_libraries(pmv_thumbnail_tests PRIVATE PictureMobver::picturemobver)
+    add_test(NAME pmv_thumbnail_tests COMMAND pmv_thumbnail_tests)
+
+    add_executable(pmv_viewer_cache_tests tests/core/test_viewer_cache.c)
+    target_link_libraries(pmv_viewer_cache_tests PRIVATE PictureMobver::picturemobver)
+    add_test(NAME pmv_viewer_cache_tests COMMAND pmv_viewer_cache_tests)
 endif()
