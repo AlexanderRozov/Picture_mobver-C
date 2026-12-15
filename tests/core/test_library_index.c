@@ -35,6 +35,7 @@ int main(void){
  const char *root="pmv_library_index_test_data",*db="pmv_library_index_test.db";
  pmv_library_index *index=NULL;pmv_library_scan_options options;uint64_t indexed=0;size_t duplicates=0,similar=0;
  remove("pmv_library_index_test_data/a.png");remove("pmv_library_index_test_data/b.png");remove("pmv_library_index_test_data/c.bmp");remove("pmv_library_index_test_data/d.bmp");
+ remove_dir(root);
  remove(db);remove("pmv_library_index_test.db-wal");remove("pmv_library_index_test.db-shm");
  if(make_dir(root)!=0)return 1;
  if(!write_file("pmv_library_index_test_data/a.png","same image bytes")||
