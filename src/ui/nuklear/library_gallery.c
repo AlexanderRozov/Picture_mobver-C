@@ -2,7 +2,8 @@
 #include <windows.h>
 #include <GL/gl.h>
 #include <stddef.h>
-#include <stdlib.h>\n#include <stdio.h>
+#include <stdlib.h>
+#include <stdio.h>
 #include <string.h>
 
 #include "nuklear.h"
