@@ -1,0 +1,68 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Solution Version="1.0">
+  <Folder Name="/Build/">
+    <File Path="CMakeLists.txt" />
+    <File Path="CMakePresets.json" />
+    <File Path="vcpkg.json" />
+  </Folder>
+  <Folder Name="/Documentation/">
+    <File Path="README.md" />
+    <File Path="docs/ABI.md" />
+    <File Path="docs/HTTP.md" />
+    <File Path="docs/LOCAL_LIBRARY.md" />
+    <File Path="docs/PORTING_PLAN.md" />
+    <File Path="docs/PROVIDER_CONTRACTS.md" />
+    <File Path="docs/QUEUE.md" />
+    <File Path="docs/TAGS.md" />
+  </Folder>
+  <Folder Name="/Public API/">
+    <File Path="include/picturemobver/pmv.h" />
+    <File Path="include/picturemobver/pmv_http.h" />
+    <File Path="include/picturemobver/pmv_library.h" />
+    <File Path="include/picturemobver/pmv_library_index.h" />
+    <File Path="include/picturemobver/pmv_models.h" />
+    <File Path="include/picturemobver/pmv_provider.h" />
+    <File Path="include/picturemobver/pmv_queue.h" />
+    <File Path="include/picturemobver/pmv_tags.h" />
+    <File Path="include/picturemobver/pmv_thumbnail.h" />
+    <File Path="include/picturemobver/pmv_viewer_cache.h" />
+  </Folder>
+  <Folder Name="/Source/Core/">
+    <File Path="src/core/client.c" />
+    <File Path="src/core/failure.c" />
+    <File Path="src/core/internal.h" />
+    <File Path="src/core/provider_registry.c" />
+    <File Path="src/core/status.c" />
+  </Folder>
+  <Folder Name="/Source/Library/">
+    <File Path="src/library/library.c" />
+    <File Path="src/library/library_index.c" />
+    <File Path="src/library/stb_image_impl.c" />
+    <File Path="src/library/stb_image_write_impl.c" />
+    <File Path="src/library/thumbnail_cache.c" />
+    <File Path="src/library/thumbnail_renderer.c" />
+    <File Path="src/library/viewer_cache.c" />
+  </Folder>
+  <Folder Name="/Source/Network/">
+    <File Path="src/network/http_client.c" />
+    <File Path="src/network/http_internal.h" />
+  </Folder>
+  <Folder Name="/Source/Storage/">
+    <File Path="src/storage/sqlite_queue.c" />
+    <File Path="src/storage/sqlite_tags.c" />
+  </Folder>
+  <Folder Name="/Tests/">
+    <File Path="tests/core/test_client.c" />
+    <File Path="tests/core/test_http.c" />
+    <File Path="tests/core/test_library.c" />
+    <File Path="tests/core/test_library_index.c" />
+    <File Path="tests/core/test_queue.c" />
+    <File Path="tests/core/test_tags.c" />
+    <File Path="tests/core/test_thumbnail.c" />
+    <File Path="tests/core/test_viewer_cache.c" />
+  </Folder>
+  <Folder Name="/Third Party/">
+    <File Path="third_party/stb/stb_image.h" />
+    <File Path="third_party/stb/stb_image_write.h" />
+  </Folder>
+</Solution>

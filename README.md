@@ -41,8 +41,19 @@ ctest --preset windows-vcpkg
 ```
 
 For an optimized build, use the `windows-vcpkg-release` configure and build presets.
-In Visual Studio, open the repository folder and select the **Windows x64 (vcpkg)** CMake
-configure preset. Ensure `VCPKG_ROOT` is set in the environment used to launch Visual Studio.
+
+### Visual Studio
+
+`PictureMobver.slnx` is a lightweight XML solution that groups the repository's source,
+headers, tests, build files, and documentation in Solution Explorer. It is a file-organizing
+solution, not a generated CMake/MSBuild project, so it does not configure or build the CMake
+targets by itself.
+
+For full Visual Studio CMake integration (CMake configuration, IntelliSense, target selection,
+build, and debugging), use **File → Open → Folder** and select the repository root, then choose
+the **Windows x64 (vcpkg)** CMake configure preset. Ensure `VCPKG_ROOT` is set in the
+environment used to launch Visual Studio. You can also open `CMakeLists.txt` through the
+CMake folder workflow; do not expect opening the `.slnx` file to activate CMake integration.
 
 If dependencies are already installed system-wide, the project can also be configured without
 vcpkg by using a regular CMake generator and making CURL, SQLite3, OpenSSL, and Threads
