@@ -15,7 +15,14 @@
 #include <stdio.h>
 #include <string.h>
 
+#if defined(_MSC_VER)
+#pragma warning(push)
+#pragma warning(disable: 5054)
+#endif
 #include "nuklear.h"
+#if defined(_MSC_VER)
+#pragma warning(pop)
+#endif
 #include "desktop_ui.h"
 
 typedef enum pmv_desktop_page {
