@@ -3,18 +3,24 @@
 #include <shlobj.h>
 #include <objbase.h>
 #include <stdint.h>
-#include <stdio.h>\n#include <stdlib.h>
+#include <stdio.h>
+#include <stdlib.h>
 #include <string.h>
 
 #include "picturemobver/pmv.h"
-#include "picturemobver/pmv_library.h"\n#include "picturemobver/pmv_thumbnail.h"
+#include "picturemobver/pmv_library.h"
+#include "picturemobver/pmv_thumbnail.h"
 #include "desktop_ui.h"
 
 static pmv_client *g_client;
 static char g_library_path[1024];
 static char g_status_text[256] = "Engine initialized. Choose a local folder to begin.";
 static uint64_t g_files_found;
-static int g_scan_succeeded;\nstatic pmv_thumbnail_cache *g_thumbnail_cache;\nstatic pmv_desktop_library_item *g_library_items;\nstatic size_t g_library_item_count;\nstatic size_t g_library_item_capacity;
+static int g_scan_succeeded;
+static pmv_thumbnail_cache *g_thumbnail_cache;
+static pmv_desktop_library_item *g_library_items;
+static size_t g_library_item_count;
+static size_t g_library_item_capacity;
 
 static char *duplicate_string(const char *value)
 {
@@ -197,7 +203,25 @@ int WINAPI wWinMain(HINSTANCE instance, HINSTANCE previous, PWSTR command_line, 
     if (!window)
         return 1;
 
-    {\n        char temp_path[MAX_PATH];\n        char cache_root[MAX_PATH];\n        char thumbnail_root[MAX_PATH];\n        char database_path[MAX_PATH];\n        DWORD temp_length = GetTempPathA((DWORD)sizeof(temp_path), temp_path);\n        if (temp_length > 0 && temp_length < sizeof(temp_path)) {\n            (void)snprintf(cache_root, sizeof(cache_root), "%sPictureMobverC", temp_path);\n            (void)snprintf(thumbnail_root, sizeof(thumbnail_root), "%s\\\\thumbnails", cache_root);\n            (void)snprintf(database_path, sizeof(database_path), "%s\\\\library-cache.sqlite", cache_root);\n            (void)CreateDirectoryA(cache_root, NULL);\n            (void)CreateDirectoryA(thumbnail_root, NULL);\n            if (pmv_thumbnail_cache_open(database_path, thumbnail_root,\n                512ULL * 1024ULL * 1024ULL, &g_thumbnail_cache) != PMV_OK)\n                g_thumbnail_cache = NULL;\n        }\n    }\n\n    pmv_config_init(&config);
+    {
+        char temp_path[MAX_PATH];
+        char cache_root[MAX_PATH];
+        char thumbnail_root[MAX_PATH];
+        char database_path[MAX_PATH];
+        DWORD temp_length = GetTempPathA((DWORD)sizeof(temp_path), temp_path);
+        if (temp_length > 0 && temp_length < sizeof(temp_path)) {
+            (void)snprintf(cache_root, sizeof(cache_root), "%sPictureMobverC", temp_path);
+            (void)snprintf(thumbnail_root, sizeof(thumbnail_root), "%s\\\\thumbnails", cache_root);
+            (void)snprintf(database_path, sizeof(database_path), "%s\\\\library-cache.sqlite", cache_root);
+            (void)CreateDirectoryA(cache_root, NULL);
+            (void)CreateDirectoryA(thumbnail_root, NULL);
+            if (pmv_thumbnail_cache_open(database_path, thumbnail_root,
+                512ULL * 1024ULL * 1024ULL, &g_thumbnail_cache) != PMV_OK)
+                g_thumbnail_cache = NULL;
+        }
+    }
+
+    pmv_config_init(&config);
     status = pmv_create(&config, &g_client);
     if (status != PMV_OK) {
         (void)snprintf(g_status_text, sizeof(g_status_text),
@@ -230,7 +254,9 @@ int WINAPI wWinMain(HINSTANCE instance, HINSTANCE previous, PWSTR command_line, 
         ui_status.library_path = g_library_path[0] ? g_library_path : NULL;
         ui_status.status_text = g_status_text;
         ui_status.files_found = g_files_found;
-        ui_status.scan_succeeded = g_scan_succeeded;\n        ui_status.library_items = g_library_items;\n        ui_status.library_item_count = g_library_item_count;
+        ui_status.scan_succeeded = g_scan_succeeded;
+        ui_status.library_items = g_library_items;
+        ui_status.library_item_count = g_library_item_count;
         pmv_desktop_ui_render(&ui_status, scan_local_folder, NULL);
         Sleep(16);
     }
