@@ -1,111 +1,112 @@
 #define WIN32_LEAN_AND_MEAN
 #include <windows.h>
-#include <commctrl.h>
+#include <shlobj.h>
+#include <objbase.h>
+#include <stdint.h>
 #include <stdio.h>
+#include <string.h>
 
 #include "picturemobver/pmv.h"
+#include "picturemobver/pmv_library.h"
+#include "desktop_ui.h"
 
-#define ID_CHECK_ENGINE 1001
-#define ID_EXIT_APP 1002
-#define ID_STATUS_LABEL 1003
-#define ID_LOG 1004
-
-static HWND g_status;
-static HWND g_log;
 static pmv_client *g_client;
+static char g_library_path[1024];
+static char g_status_text[256] = "Engine initialized. Choose a local folder to begin.";
+static uint64_t g_files_found;
+static int g_scan_succeeded;
 
-static void append_log(const wchar_t *message)
+static int on_library_item(void *user_data, const pmv_library_item *item)
 {
-    int length;
-    if (g_log == NULL) return;
-    length = GetWindowTextLengthW(g_log);
-    SendMessageW(g_log, EM_SETSEL, (WPARAM)length, (LPARAM)length);
-    SendMessageW(g_log, EM_REPLACESEL, FALSE, (LPARAM)message);
-    SendMessageW(g_log, EM_REPLACESEL, FALSE, (LPARAM)L"\r\n");
+    uint64_t *count = (uint64_t *)user_data;
+    (void)item;
+    ++(*count);
+    return 1;
 }
 
-static void check_engine(void)
+static void scan_local_folder(void *user_data)
 {
-    pmv_config config;
-    pmv_version version;
+    BROWSEINFOW browse;
+    PIDLIST_ABSOLUTE folder;
+    wchar_t selected_path[MAX_PATH];
+    int utf8_length;
+    pmv_library_scan_options options;
     pmv_status status;
-    wchar_t message[256];
+    uint64_t count = 0;
 
-    if (g_client != NULL) {
-        pmv_destroy(g_client);
-        g_client = NULL;
+    (void)user_data;
+    ZeroMemory(&browse, sizeof(browse));
+    browse.hwndOwner = GetActiveWindow();
+    browse.lpszTitle = L"Select a folder containing images";
+    browse.ulFlags = BIF_RETURNONLYFSDIRS | BIF_NEWDIALOGSTYLE;
+
+    folder = SHBrowseForFolderW(&browse);
+    if (!folder)
+        return;
+
+    if (!SHGetPathFromIDListW(folder, selected_path)) {
+        CoTaskMemFree(folder);
+        (void)snprintf(g_status_text, sizeof(g_status_text), "Could not read the selected folder path.");
+        g_scan_succeeded = 0;
+        return;
     }
+    CoTaskMemFree(folder);
 
-    pmv_config_init(&config);
-    status = pmv_create(&config, &g_client);
-    if (status != PMV_OK) {
-        (void)swprintf(message, sizeof(message) / sizeof(message[0]),
-            L"Engine initialization failed: %hs", pmv_status_string(status));
-        SetWindowTextW(g_status, message);
-        append_log(message);
+    utf8_length = WideCharToMultiByte(CP_UTF8, 0, selected_path, -1,
+        g_library_path, (int)sizeof(g_library_path), NULL, NULL);
+    if (utf8_length <= 0) {
+        (void)snprintf(g_status_text, sizeof(g_status_text), "Could not convert the folder path to UTF-8.");
+        g_scan_succeeded = 0;
         return;
     }
 
-    version = pmv_get_version();
-    (void)swprintf(message, sizeof(message) / sizeof(message[0]),
-        L"Engine ready — PictureMobver C %u.%u.%u",
-        version.major, version.minor, version.patch);
-    SetWindowTextW(g_status, message);
-    append_log(L"Engine initialization: OK");
-    append_log(L"C ABI client creation/destruction: OK");
-    append_log(L"Version query: OK");
+    pmv_library_scan_options_init(&options);
+    options.recursive = 1;
+    options.include_hidden = 0;
+    options.max_depth = 64;
+
+    status = pmv_library_scan_directory(g_library_path, &options,
+        on_library_item, NULL, &count, &g_files_found);
+    if (status == PMV_OK) {
+        g_files_found = count;
+        g_scan_succeeded = 1;
+        (void)snprintf(g_status_text, sizeof(g_status_text),
+            "Scan completed successfully. Found %llu image files.",
+            (unsigned long long)count);
+    } else {
+        g_files_found = count;
+        g_scan_succeeded = 0;
+        (void)snprintf(g_status_text, sizeof(g_status_text),
+            "Scan failed: %s", pmv_status_string(status));
+    }
 }
 
 static LRESULT CALLBACK window_proc(HWND window, UINT message, WPARAM wparam, LPARAM lparam)
 {
-    (void)lparam;
-
     switch (message) {
-    case WM_CREATE:
-        CreateWindowExW(0, L"STATIC", L"PICTUREMOBVER",
-            WS_CHILD | WS_VISIBLE, 28, 22, 500, 34,
-            window, NULL, NULL, NULL);
-        CreateWindowExW(0, L"STATIC",
-            L"Native Windows desktop host for the PictureMobver C17 engine",
-            WS_CHILD | WS_VISIBLE, 28, 58, 620, 24,
-            window, NULL, NULL, NULL);
-        g_status = CreateWindowExW(0, L"STATIC", L"Initializing engine...",
-            WS_CHILD | WS_VISIBLE, 28, 112, 620, 28,
-            window, (HMENU)(INT_PTR)ID_STATUS_LABEL, NULL, NULL);
-        CreateWindowExW(0, L"BUTTON", L"Check engine",
-            WS_CHILD | WS_VISIBLE | BS_PUSHBUTTON, 28, 158, 150, 34,
-            window, (HMENU)(INT_PTR)ID_CHECK_ENGINE, NULL, NULL);
-        CreateWindowExW(0, L"BUTTON", L"Exit",
-            WS_CHILD | WS_VISIBLE | BS_PUSHBUTTON, 190, 158, 100, 34,
-            window, (HMENU)(INT_PTR)ID_EXIT_APP, NULL, NULL);
-        g_log = CreateWindowExW(WS_EX_CLIENTEDGE, L"EDIT", L"",
-            WS_CHILD | WS_VISIBLE | ES_MULTILINE | ES_READONLY |
-            ES_AUTOVSCROLL | WS_VSCROLL,
-            28, 218, 620, 250, window,
-            (HMENU)(INT_PTR)ID_LOG, NULL, NULL);
-        check_engine();
+    case WM_SIZE:
+        InvalidateRect(window, NULL, FALSE);
         return 0;
-
-    case WM_COMMAND:
-        switch (LOWORD(wparam)) {
-        case ID_CHECK_ENGINE:
-            check_engine();
-            return 0;
-        case ID_EXIT_APP:
-            DestroyWindow(window);
-            return 0;
-        }
-        break;
-
+    case WM_ERASEBKGND:
+        return 1;
+    case WM_PAINT: {
+        PAINTSTRUCT paint;
+        BeginPaint(window, &paint);
+        EndPaint(window, &paint);
+        return 0;
+    }
     case WM_DESTROY:
-        if (g_client != NULL) {
+        pmv_desktop_ui_shutdown();
+        if (g_client) {
             pmv_destroy(g_client);
             g_client = NULL;
         }
         PostQuitMessage(0);
         return 0;
+    default:
+        pmv_desktop_ui_handle_event(window, message, wparam, lparam);
+        break;
     }
-
     return DefWindowProcW(window, message, wparam, lparam);
 }
 
@@ -114,36 +115,68 @@ int WINAPI wWinMain(HINSTANCE instance, HINSTANCE previous, PWSTR command_line, 
     WNDCLASSEXW window_class;
     HWND window;
     MSG message;
+    pmv_config config;
+    pmv_status status;
+    pmv_desktop_ui_status ui_status;
 
     (void)previous;
     (void)command_line;
-
-    InitCommonControls();
-
     ZeroMemory(&window_class, sizeof(window_class));
     window_class.cbSize = sizeof(window_class);
+    window_class.style = CS_HREDRAW | CS_VREDRAW | CS_DBLCLKS;
     window_class.lpfnWndProc = window_proc;
     window_class.hInstance = instance;
     window_class.hCursor = LoadCursorW(NULL, IDC_ARROW);
     window_class.hbrBackground = (HBRUSH)(COLOR_WINDOW + 1);
-    window_class.lpszClassName = L"PictureMobverCDesktopWindow";
+    window_class.lpszClassName = L"PictureMobverNuklearWindow";
 
-    if (!RegisterClassExW(&window_class)) return 1;
+    if (!RegisterClassExW(&window_class))
+        return 1;
 
     window = CreateWindowExW(0, window_class.lpszClassName,
-        L"PictureMobver C",
+        L"PictureMobver",
         WS_OVERLAPPEDWINDOW,
-        CW_USEDEFAULT, CW_USEDEFAULT, 700, 560,
+        CW_USEDEFAULT, CW_USEDEFAULT, 1280, 820,
         NULL, NULL, instance, NULL);
-    if (window == NULL) return 1;
+    if (!window)
+        return 1;
+
+    pmv_config_init(&config);
+    status = pmv_create(&config, &g_client);
+    if (status != PMV_OK) {
+        (void)snprintf(g_status_text, sizeof(g_status_text),
+            "Engine initialization failed: %s", pmv_status_string(status));
+    }
+
+    if (!pmv_desktop_ui_initialize(window)) {
+        if (g_client)
+            pmv_destroy(g_client);
+        DestroyWindow(window);
+        return 1;
+    }
 
     ShowWindow(window, show_command);
     UpdateWindow(window);
 
-    while (GetMessageW(&message, NULL, 0, 0) > 0) {
-        TranslateMessage(&message);
-        DispatchMessageW(&message);
+    ZeroMemory(&ui_status, sizeof(ui_status));
+    ui_status.status_text = g_status_text;
+
+    while (1) {
+        while (PeekMessageW(&message, NULL, 0, 0, PM_REMOVE)) {
+            if (message.message == WM_QUIT)
+                goto shutdown;
+            TranslateMessage(&message);
+            DispatchMessageW(&message);
+        }
+
+        ui_status.library_path = g_library_path[0] ? g_library_path : NULL;
+        ui_status.status_text = g_status_text;
+        ui_status.files_found = g_files_found;
+        ui_status.scan_succeeded = g_scan_succeeded;
+        pmv_desktop_ui_render(&ui_status, scan_local_folder, NULL);
+        Sleep(16);
     }
 
+shutdown:
     return (int)message.wParam;
 }
