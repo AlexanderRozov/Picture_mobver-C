@@ -220,6 +220,11 @@ static LRESULT CALLBACK window_proc(HWND window, UINT message, WPARAM wparam, LP
             g_scan_thread = NULL;
         }
         pmv_desktop_ui_shutdown();
+        clear_library_items();
+        if (g_thumbnail_cache) {
+            pmv_thumbnail_cache_close(g_thumbnail_cache);
+            g_thumbnail_cache = NULL;
+        }
         if (g_client) {
             pmv_destroy(g_client);
             g_client = NULL;
@@ -310,6 +315,10 @@ int WINAPI wWinMain(HINSTANCE instance, HINSTANCE previous, PWSTR command_line, 
         if (g_client) {
             pmv_destroy(g_client);
             g_client = NULL;
+        }
+        if (g_thumbnail_cache) {
+            pmv_thumbnail_cache_close(g_thumbnail_cache);
+            g_thumbnail_cache = NULL;
         }
         DestroyWindow(window);
         return 1;
