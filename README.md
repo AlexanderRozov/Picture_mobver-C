@@ -19,7 +19,7 @@ The foundation includes CMake, libcurl, SQLite, OpenSSL SHA-256, HTTP sessions, 
 
 A built-in C thumbnail renderer now decodes JPEG, PNG, TGA, BMP, PSD, GIF first-frame, HDR and PNM through vendored stb libraries, resizes to fit the requested bounds and writes PNG. The callback remains available for custom rendering. SVG, WebP, AVIF, TIFF and animated-frame selection are not supported by the built-in renderer yet. The Local Library index now stores 64-bit dHash fingerprints and can enumerate candidate matches by Hamming distance against a reference image; a review UI and more robust crop/rotation-aware matching remain pending. The ordered viewer sequence API selects and pins the current original and prepares the next N media items through a cancellable staging callback; `prefetch_ahead` should be scheduled on a worker thread. The scanner currently uses ANSI Win32 paths; full Unicode path support remains pending. Concrete provider adapters and the streaming download engine are also not implemented yet.
 
-The first Nuklear desktop shell now has a dark native workspace with sidebar navigation (Overview, Local Library, Gallery, Downloads, Tags and Settings), status cards and a Local Library folder picker connected to the C scanner. Gallery, Downloads, Tags and Settings are navigation placeholders; thumbnail grid binding, image previews and background scanning are still pending. Nuklear is fetched at a pinned upstream revision during CMake configuration. A small in-project OpenGL 1.1 backend renders Nuklear draw commands; no GDI drawing backend, WebView, browser runtime or C++ UI layer is used.
+The first Nuklear desktop shell now has a dark native workspace with sidebar navigation (Overview, Local Library, Gallery, Downloads, Tags and Settings), status cards and a Local Library folder picker connected to the C scanner. Gallery, Downloads, Tags and Settings are navigation placeholders; thumbnail grid binding, image previews and background scanning are still pending. Nuklear is fetched at a pinned upstream revision during CMake configuration. A small in-project OpenGL 1.1 backend renders Nuklear draw commands; no GDI-based rendering, WebView, browser runtime or C++ UI layer is used.
 
 ## Building on Windows
 
@@ -42,7 +42,7 @@ Multi-Config preset and builds the shared engine, Win32 desktop executable and t
 
 Press **F5** to launch `PictureMobver.exe` under the Visual Studio debugger. The DLL remains
 a library and is loaded by the desktop executable; it is never launched directly. The desktop
-window uses Nuklear with a native Win32/GDI backend. Use **Local Library → Choose folder and scan**
+window uses Nuklear with a native Win32/WGL + OpenGL backend. Use **Local Library → Choose folder and scan**
 to exercise the current recursive C library scanner.
 
 You can also **File → Open → Folder** / **Open → CMake** on `CMakeLists.txt` and pick the
