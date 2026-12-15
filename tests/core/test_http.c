@@ -20,7 +20,7 @@ int main(void)
     assert(pmv_http_session_create(client, &session) == PMV_OK);
     assert(pmv_http_session_set_authorization(session, "Bearer test-token") == PMV_OK);
     assert(pmv_http_session_import_cookies(
-        session, "example.com\\tTRUE\\t/\\tFALSE\\t2147483647\\tsession\\tabc123\\n") == PMV_OK);
+        session, "example.com\tTRUE\t/\tFALSE\t2147483647\tsession\tabc123\n") == PMV_OK);
     assert(pmv_http_session_export_cookies(session, NULL, 0U, &cookie_size) == PMV_ERROR_LIMIT_EXCEEDED);
     assert(cookie_size > 1U);
     assert(pmv_http_session_export_cookies(session, cookie_buffer, sizeof(cookie_buffer), &cookie_size) == PMV_OK);
