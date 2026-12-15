@@ -25,12 +25,12 @@ static pmv_status render_png(void *data,const char *source,uint32_t width,uint32
 }
 int main(void){
  const char *source="pmv_thumbnail_source.jpg",*real_source="pmv_thumbnail_real.png",*rendered="pmv_thumbnail_rendered.png",*db="pmv_thumbnail_test.db",*dir="pmv_thumbnail_cache";
- pmv_thumbnail_cache *cache=NULL;char path[1024];size_t required=0;uint8_t hit=0;FILE *file;
+ pmv_thumbnail_cache *cache=NULL;pmv_thumbnail_pixels decoded;char path[1024];size_t required=0;uint8_t hit=0;FILE *file;
  remove(source);remove(real_source);remove(rendered);remove(db);remove("pmv_thumbnail_test.db-wal");remove("pmv_thumbnail_test.db-shm");
  make_dir(dir);file=fopen(source,"wb");if(!file)return 1;fwrite("source",1,6,file);fclose(file);
  file=fopen(real_source,"wb");if(!file)return 10;
  if(fwrite(tiny_png,1,sizeof(tiny_png),file)!=sizeof(tiny_png)){fclose(file);return 11;}fclose(file);
- if(pmv_thumbnail_render_file(NULL,real_source,64,64,rendered)!=PMV_OK)return 12;
+ if(pmv_thumbnail_render_file(NULL,real_source,64,64,rendered)!=PMV_OK)return 12;\n if(pmv_thumbnail_load_rgba(real_source,&decoded)!=PMV_OK)return 15;\n if(decoded.width!=1||decoded.height!=1||decoded.byte_length!=4||!decoded.rgba)return 16;\n pmv_thumbnail_pixels_release(&decoded);\n if(decoded.rgba||decoded.byte_length!=0)return 17;
  file=fopen(rendered,"rb");if(!file)return 13;
  {unsigned char signature[8];if(fread(signature,1,8,file)!=8||signature[0]!=0x89||memcmp(signature+1,"PNG\r\n\x1a\n",7)!=0){fclose(file);return 14;}}
  fclose(file);remove(rendered);
