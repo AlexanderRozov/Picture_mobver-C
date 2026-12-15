@@ -7,6 +7,8 @@ extern "C" {
 typedef struct pmv_thumbnail_cache pmv_thumbnail_cache;
 typedef pmv_status (*pmv_thumbnail_render_fn)(void *user_data,const char *source_path,
  uint32_t max_width,uint32_t max_height,const char *output_png_path);
+PMV_API pmv_status pmv_thumbnail_render_file(void *user_data, const char *source_path,
+ uint32_t max_width, uint32_t max_height, const char *output_png_path);
 PMV_API pmv_status pmv_thumbnail_cache_open(const char *database_path,const char *cache_directory,
  uint64_t capacity_bytes,pmv_thumbnail_cache **out_cache);
 PMV_API void pmv_thumbnail_cache_close(pmv_thumbnail_cache *cache);
