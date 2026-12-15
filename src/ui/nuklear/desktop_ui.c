@@ -57,7 +57,11 @@ static struct nk_color g_theme[NK_COLOR_COUNT] = {
     [NK_COLOR_SCROLLBAR_CURSOR] = { 57, 68, 88, 255 },
     [NK_COLOR_SCROLLBAR_CURSOR_HOVER] = { 73, 91, 119, 255 },
     [NK_COLOR_SCROLLBAR_CURSOR_ACTIVE] = { 91, 157, 235, 255 },
-    [NK_COLOR_TAB_HEADER] = { 27, 32, 42, 255 }
+    [NK_COLOR_TAB_HEADER] = { 27, 32, 42, 255 },
+    [NK_COLOR_KNOB] = { 35, 42, 55, 255 },
+    [NK_COLOR_KNOB_CURSOR] = { 91, 157, 235, 255 },
+    [NK_COLOR_KNOB_CURSOR_HOVER] = { 112, 177, 250, 255 },
+    [NK_COLOR_KNOB_CURSOR_ACTIVE] = { 67, 105, 153, 255 }
 };
 
 static void draw_navigation_item(const char *label, pmv_desktop_page page)
