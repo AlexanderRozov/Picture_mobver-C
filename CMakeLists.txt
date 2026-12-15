@@ -145,13 +145,12 @@ if(WIN32)
     target_include_directories(pmv_desktop PRIVATE
         src/ui/nuklear
         ${nuklear_SOURCE_DIR}
-        ${nuklear_SOURCE_DIR}/demo/gdi
     )
     target_link_libraries(pmv_desktop PRIVATE
         PictureMobver::picturemobver
         comctl32
         gdi32
-        msimg32
+        opengl32
         shell32
         ole32
     )
