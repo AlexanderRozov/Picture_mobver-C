@@ -3,6 +3,7 @@
 #include "stb_image_write.h"
 #include <stdint.h>
 #include <stdio.h>
+#include <string.h>
 #include <stdlib.h>
 
 static void resize_rgba_bilinear(const unsigned char *source, int sw, int sh,
@@ -36,6 +37,48 @@ static void resize_rgba_bilinear(const unsigned char *source, int sw, int sh,
             }
         }
     }
+}
+
+
+pmv_status pmv_thumbnail_load_rgba(const char *source_path, pmv_thumbnail_pixels *out_pixels)
+{
+    int width = 0;
+    int height = 0;
+    int channels = 0;
+    unsigned char *pixels;
+    size_t byte_length;
+
+    if (!source_path || !source_path[0] || !out_pixels)
+        return PMV_ERROR_INVALID_ARGUMENT;
+
+    memset(out_pixels, 0, sizeof(*out_pixels));
+    if (!stbi_info(source_path, &width, &height, &channels))
+        return PMV_ERROR_IO;
+    if (width <= 0 || height <= 0 || width > 10000 || height > 10000)
+        return PMV_ERROR_LIMIT_EXCEEDED;
+    if ((size_t)width > SIZE_MAX / 4u / (size_t)height)
+        return PMV_ERROR_LIMIT_EXCEEDED;
+
+    byte_length = (size_t)width * (size_t)height * 4u;
+    pixels = stbi_load(source_path, &width, &height, &channels, STBI_rgb_alpha);
+    if (!pixels)
+        return PMV_ERROR_IO;
+
+    out_pixels->struct_size = (uint32_t)sizeof(*out_pixels);
+    out_pixels->width = (uint32_t)width;
+    out_pixels->height = (uint32_t)height;
+    out_pixels->rgba = pixels;
+    out_pixels->byte_length = byte_length;
+    return PMV_OK;
+}
+
+void pmv_thumbnail_pixels_release(pmv_thumbnail_pixels *pixels)
+{
+    if (!pixels)
+        return;
+    if (pixels->rgba)
+        stbi_image_free(pixels->rgba);
+    memset(pixels, 0, sizeof(*pixels));
 }
 
 pmv_status pmv_thumbnail_render_file(void *user_data, const char *source_path,
