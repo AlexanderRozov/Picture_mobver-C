@@ -46,4 +46,8 @@ if(PMV_BUILD_TESTS)
     add_executable(pmv_http_tests tests/core/test_http.c)
     target_link_libraries(pmv_http_tests PRIVATE PictureMobver::picturemobver)
     add_test(NAME pmv_http_tests COMMAND pmv_http_tests)
+
+    add_executable(pmv_queue_tests tests/core/test_queue.c)
+    target_link_libraries(pmv_queue_tests PRIVATE PictureMobver::picturemobver)
+    add_test(NAME pmv_queue_tests COMMAND pmv_queue_tests)
 endif()
