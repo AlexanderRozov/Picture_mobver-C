@@ -23,7 +23,8 @@
 #if defined(_MSC_VER)
 #pragma warning(pop)
 #endif
-#include "desktop_ui.h"\n#include "library_gallery.h"
+#include "desktop_ui.h"
+#include "library_gallery.h"
 
 typedef enum pmv_desktop_page {
     PMV_PAGE_OVERVIEW = 0,
@@ -52,7 +53,8 @@ static HDC g_window_dc;
 static HWND g_window;
 static GLuint g_font_texture;
 static int g_atlas_initialized;
-static pmv_desktop_page g_page = PMV_PAGE_OVERVIEW;\nstatic int g_selected_library_item = -1;
+static pmv_desktop_page g_page = PMV_PAGE_OVERVIEW;
+static int g_selected_library_item = -1;
 
 static const struct nk_draw_vertex_layout_element g_vertex_layout[] = {
     { NK_VERTEX_POSITION, NK_FORMAT_FLOAT, NK_OFFSETOF(pmv_vertex, position) },
@@ -534,6 +536,12 @@ void pmv_desktop_ui_render(const pmv_desktop_ui_status *status,
     render_draw_commands((int)width, (int)height);
     SwapBuffers(g_window_dc);
     nk_clear(g_context);
+}
+
+void pmv_desktop_ui_reset_gallery(void)
+{
+    pmv_library_gallery_reset();
+    g_selected_library_item = -1;
 }
 
 void pmv_desktop_ui_shutdown(void)
