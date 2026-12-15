@@ -7,7 +7,7 @@
 #include <string.h>
 
 #include "nuklear.h"
-#include "stb_image.h"
+#include "picturemobver/pmv_thumbnail.h"
 #include "library_gallery.h"
 
 #define PMV_GALLERY_TEXTURE_LIMIT 256
@@ -50,10 +50,7 @@ static pmv_gallery_texture *find_texture(const char *path)
 static pmv_gallery_texture *load_texture(const char *path)
 {
     pmv_gallery_texture *entry;
-    unsigned char *pixels;
-    int width = 0;
-    int height = 0;
-    int channels = 0;
+    pmv_thumbnail_pixels pixels;
 
     if (!path || !path[0])
         return NULL;
@@ -64,18 +61,14 @@ static pmv_gallery_texture *load_texture(const char *path)
     if (g_texture_count >= PMV_GALLERY_TEXTURE_LIMIT)
         return NULL;
 
-    pixels = stbi_load(path, &width, &height, &channels, STBI_rgb_alpha);
-    if (!pixels || width <= 0 || height <= 0) {
-        if (pixels)
-            stbi_image_free(pixels);
+    if (pmv_thumbnail_load_rgba(path, &pixels) != PMV_OK)
         return NULL;
-    }
 
     entry = &g_textures[g_texture_count];
     memset(entry, 0, sizeof(*entry));
     entry->path = duplicate_string(path);
     if (!entry->path) {
-        stbi_image_free(pixels);
+        pmv_thumbnail_pixels_release(&pixels);
         return NULL;
     }
 
@@ -86,13 +79,12 @@ static pmv_gallery_texture *load_texture(const char *path)
     glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_CLAMP);
     glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_CLAMP);
     glPixelStorei(GL_UNPACK_ALIGNMENT, 1);
-    glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA, width, height, 0,
-        GL_RGBA, GL_UNSIGNED_BYTE, pixels);
+    glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA, (GLsizei)pixels.width,
+        (GLsizei)pixels.height, 0, GL_RGBA, GL_UNSIGNED_BYTE, pixels.rgba);
     glBindTexture(GL_TEXTURE_2D, 0);
-    stbi_image_free(pixels);
-
-    entry->width = width;
-    entry->height = height;
+    entry->width = (int)pixels.width;
+    entry->height = (int)pixels.height;
+    pmv_thumbnail_pixels_release(&pixels);
     ++g_texture_count;
     return entry;
 }
