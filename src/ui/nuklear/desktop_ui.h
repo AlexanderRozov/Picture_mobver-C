@@ -16,7 +16,7 @@ typedef struct pmv_desktop_ui_status {
 int pmv_desktop_ui_initialize(HWND window);
 void pmv_desktop_ui_begin_input(void);
 void pmv_desktop_ui_end_input(void);
-void pmv_desktop_ui_handle_event(HWND window, UINT message, WPARAM wparam, LPARAM lparam);
+int pmv_desktop_ui_handle_event(HWND window, UINT message, WPARAM wparam, LPARAM lparam);
 void pmv_desktop_ui_render(const pmv_desktop_ui_status *status,
     pmv_desktop_scan_fn on_scan, void *user_data);
 void pmv_desktop_ui_shutdown(void);
