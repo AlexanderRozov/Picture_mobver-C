@@ -6,6 +6,13 @@
 extern "C" {
 #endif
 typedef struct pmv_viewer_cache pmv_viewer_cache;
+typedef struct pmv_viewer_sequence pmv_viewer_sequence;
+typedef struct pmv_viewer_sequence_item {
+ const char *source_id;
+ uint64_t post_id;
+ uint32_t media_index;
+ const char *media_extension;
+} pmv_viewer_sequence_item;
 typedef struct pmv_viewer_media {
  uint32_t struct_size;
  char *file_path;
@@ -34,6 +41,14 @@ PMV_API pmv_status pmv_viewer_cache_remove(pmv_viewer_cache *cache,const char *s
  uint64_t post_id,uint32_t media_index);
 PMV_API pmv_status pmv_viewer_cache_clear(pmv_viewer_cache *cache);
 PMV_API uint64_t pmv_viewer_cache_get_size(pmv_viewer_cache *cache);
+PMV_API pmv_status pmv_viewer_sequence_open(pmv_viewer_cache *cache,
+ const pmv_viewer_sequence_item *items,size_t item_count,pmv_viewer_stage_fn stage,
+ void *user_data,pmv_viewer_sequence **out_sequence);
+PMV_API void pmv_viewer_sequence_close(pmv_viewer_sequence *sequence);
+PMV_API pmv_status pmv_viewer_sequence_select(pmv_viewer_sequence *sequence,size_t index,
+ pmv_cancel_token *cancel_token,pmv_viewer_media *out_media);
+PMV_API pmv_status pmv_viewer_sequence_prefetch_ahead(pmv_viewer_sequence *sequence,
+ size_t count,pmv_cancel_token *cancel_token,size_t *out_ready_count);
 PMV_API void pmv_viewer_media_release(pmv_viewer_media *media);
 #ifdef __cplusplus
 }

@@ -14,5 +14,8 @@ The API is in include/picturemobver/pmv_viewer_cache.h. Original media is copied
 
 Prefetch is exposed as a staging callback. Call it from a worker thread; the callback receives a cancellation token and a temporary destination path with the requested media extension. The cache copies the staged file into its managed directory, stores metadata and removes the temporary file. Cache operations are serialized per cache handle, including concurrent prefetch calls. The caller owns cancellation and must wait for workers to finish before closing the cache. Returned media paths are owned by the caller and released with pmv_viewer_media_release.
 
+## Sequential viewer
+The optional `pmv_viewer_sequence` owns a copied, ordered list of provider media references. `select` resolves the current item from cache or invokes the staging callback, then pins it as active. `prefetch_ahead` prepares the next N entries and is intended to be called on a worker thread. The host owns the cancellation token and should cancel an older prefetch operation when navigation changes. Wait for worker operations to finish before closing the sequence or cache. Provider-specific sample/original selection remains the responsibility of the staging callback.
+
 ## Limitations
 Windows scanning currently uses ANSI paths. The built-in renderer supports JPEG, PNG, TGA, BMP, PSD, GIF first-frame, HDR and PNM inputs. SVG, AVIF, WebP, TIFF and animated-frame selection are not supported by this renderer. Perceptual hashes, full sequential-viewer state management and provider-specific media selection remain unfinished.

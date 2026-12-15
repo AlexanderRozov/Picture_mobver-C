@@ -136,7 +136,7 @@ static pmv_status viewer_cache_store_impl(pmv_viewer_cache *cache,const char *so
 }
 static pmv_status viewer_cache_prefetch_impl(pmv_viewer_cache *cache,const char *source,uint64_t post,uint32_t index,const char *media_extension,pmv_viewer_stage_fn stage,void *data,pmv_cancel_token *cancel,pmv_viewer_media *out){
  char key[65];char *temp;char suffix[32];uint8_t local=0,sample=0;pmv_status status;
- if(!cache||!source||!stage||!out||!media_extension||media_extension[0]!='.'||strchr(media_extension,'/')||strchr(media_extension,'\\\\')||strlen(media_extension)>16)return PMV_ERROR_INVALID_ARGUMENT;
+ if(!cache||!source||!stage||!out||!media_extension||media_extension[0]!='.'||strchr(media_extension,'/')||strchr(media_extension,'\\')||strlen(media_extension)>16)return PMV_ERROR_INVALID_ARGUMENT;
  status=pmv_viewer_cache_get(cache,source,post,index,out);if(status==PMV_OK)return PMV_OK;
  if(status!=PMV_ERROR_NOT_INITIALIZED)return status;
  status=make_key(source,post,index,key);if(status!=PMV_OK)return status;
@@ -210,4 +210,88 @@ pmv_status pmv_viewer_cache_clear(pmv_viewer_cache *cache){
 uint64_t pmv_viewer_cache_get_size(pmv_viewer_cache *cache){
  uint64_t size;if(!cache)return 0;sqlite3_mutex_enter(cache->mutex);
  size=viewer_cache_get_size_impl(cache);sqlite3_mutex_leave(cache->mutex);return size;
+}
+
+typedef struct pmv_viewer_sequence_entry {
+ char *source_id;
+ uint64_t post_id;
+ uint32_t media_index;
+ char *media_extension;
+} pmv_viewer_sequence_entry;
+struct pmv_viewer_sequence {
+ pmv_viewer_cache *cache;
+ sqlite3_mutex *mutex;
+ pmv_viewer_sequence_entry *items;
+ size_t item_count;
+ size_t current_index;
+ uint8_t has_current;
+ pmv_viewer_stage_fn stage;
+ void *user_data;
+};
+pmv_status pmv_viewer_sequence_open(pmv_viewer_cache *cache,const pmv_viewer_sequence_item *items,
+ size_t item_count,pmv_viewer_stage_fn stage,void *user_data,pmv_viewer_sequence **out){
+ pmv_viewer_sequence *sequence;size_t i;
+ if(!cache||!items||!item_count||!stage||!out)return PMV_ERROR_INVALID_ARGUMENT;
+ *out=NULL;
+ if(item_count>SIZE_MAX/sizeof(*sequence->items))return PMV_ERROR_LIMIT_EXCEEDED;
+ sequence=(pmv_viewer_sequence*)calloc(1,sizeof(*sequence));if(!sequence)return PMV_ERROR_OUT_OF_MEMORY;
+ sequence->items=(pmv_viewer_sequence_entry*)calloc(item_count,sizeof(*sequence->items));
+ if(!sequence->items){free(sequence);return PMV_ERROR_OUT_OF_MEMORY;}
+ sequence->mutex=sqlite3_mutex_alloc(SQLITE_MUTEX_RECURSIVE);
+ if(!sequence->mutex){free(sequence->items);free(sequence);return PMV_ERROR_OUT_OF_MEMORY;}
+ sequence->cache=cache;sequence->item_count=item_count;sequence->stage=stage;sequence->user_data=user_data;
+ for(i=0;i<item_count;++i){
+  if(!items[i].source_id||!items[i].source_id[0]||!items[i].media_extension||
+     items[i].media_extension[0]!='.'||strchr(items[i].media_extension,'/')||
+     strchr(items[i].media_extension,'\\\\')||strlen(items[i].media_extension)>16){
+   pmv_viewer_sequence_close(sequence);return PMV_ERROR_INVALID_ARGUMENT;
+  }
+  sequence->items[i].source_id=copy_text(items[i].source_id);
+  sequence->items[i].media_extension=copy_text(items[i].media_extension);
+  sequence->items[i].post_id=items[i].post_id;
+  sequence->items[i].media_index=items[i].media_index;
+  if(!sequence->items[i].source_id||!sequence->items[i].media_extension){
+   pmv_viewer_sequence_close(sequence);return PMV_ERROR_OUT_OF_MEMORY;
+  }
+ }
+ *out=sequence;return PMV_OK;
+}
+void pmv_viewer_sequence_close(pmv_viewer_sequence *sequence){
+ size_t i;if(!sequence)return;sqlite3_mutex_enter(sequence->mutex);
+ if(sequence->has_current)pmv_viewer_cache_set_active(sequence->cache,NULL,0,0,0);
+ for(i=0;i<sequence->item_count;++i){free(sequence->items[i].source_id);free(sequence->items[i].media_extension);}
+ free(sequence->items);sqlite3_mutex_leave(sequence->mutex);if(sequence->mutex)sqlite3_mutex_free(sequence->mutex);free(sequence);
+}
+pmv_status pmv_viewer_sequence_select(pmv_viewer_sequence *sequence,size_t index,
+ pmv_cancel_token *cancel,pmv_viewer_media *out){
+ pmv_viewer_sequence_entry *item;pmv_status status;
+ if(!sequence||!out||index>=sequence->item_count)return PMV_ERROR_INVALID_ARGUMENT;
+ memset(out,0,sizeof(*out));sqlite3_mutex_enter(sequence->mutex);
+ status=pmv_viewer_cache_set_active(sequence->cache,NULL,0,0,0);
+ if(status!=PMV_OK){sqlite3_mutex_leave(sequence->mutex);return status;}
+ item=&sequence->items[index];
+ status=pmv_viewer_cache_prefetch(sequence->cache,item->source_id,item->post_id,item->media_index,
+  item->media_extension,sequence->stage,sequence->user_data,cancel,out);
+ if(status==PMV_OK)status=pmv_viewer_cache_set_active(sequence->cache,item->source_id,
+  item->post_id,item->media_index,1);
+ if(status!=PMV_OK)pmv_viewer_media_release(out);
+ else{sequence->current_index=index;sequence->has_current=1;}
+ sqlite3_mutex_leave(sequence->mutex);return status;
+}
+pmv_status pmv_viewer_sequence_prefetch_ahead(pmv_viewer_sequence *sequence,size_t count,
+ pmv_cancel_token *cancel,size_t *out_ready_count){
+ size_t start,i,ready=0;pmv_status status=PMV_OK;
+ if(!sequence||!out_ready_count)return PMV_ERROR_INVALID_ARGUMENT;
+ *out_ready_count=0;sqlite3_mutex_enter(sequence->mutex);
+ if(!sequence->has_current){sqlite3_mutex_leave(sequence->mutex);return PMV_ERROR_NOT_INITIALIZED;}
+ start=sequence->current_index+1;sqlite3_mutex_leave(sequence->mutex);
+ for(i=0;i<count&&start+i<sequence->item_count;++i){
+  pmv_viewer_sequence_entry *item=&sequence->items[start+i];pmv_viewer_media media;
+  memset(&media,0,sizeof(media));
+  status=pmv_viewer_cache_prefetch(sequence->cache,item->source_id,item->post_id,item->media_index,
+   item->media_extension,sequence->stage,sequence->user_data,cancel,&media);
+  if(status!=PMV_OK)break;
+  ++ready;pmv_viewer_media_release(&media);
+ }
+ *out_ready_count=ready;return status;
 }
