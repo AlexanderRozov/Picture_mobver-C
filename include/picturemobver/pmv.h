@@ -36,7 +36,8 @@ typedef enum pmv_status {
     PMV_ERROR_PROVIDER = 6,
     PMV_ERROR_STORAGE = 7,
     PMV_ERROR_CANCELLED = 8,
-    PMV_ERROR_IO = 9
+    PMV_ERROR_IO = 9,
+    PMV_ERROR_LIMIT_EXCEEDED = 10
 } pmv_status;
 
 typedef struct pmv_config {

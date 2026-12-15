@@ -96,7 +96,8 @@ The C-only requirement applies to the implementation and dependencies: do not pu
 - [x] Document the provider compatibility matrix and special cases.
 
 ### M2 — Network and providers
-- [ ] HTTP client with cookies, headers, referer, timeout and cancellation.
+- [x] HTTP client with persistent provider sessions/cookie jar, headers, referer, timeout and cancellation.
+- [x] Initial libcurl transport with request headers, authorization/cookie headers, referer, redirect policy, response headers, bounded response body, cancellation and progress.
 - [ ] Response validation and provider request gates.
 - [ ] Booru providers and HTML fallbacks.
 - [ ] E-Hentai gallery/archive behavior.

@@ -30,7 +30,8 @@ The public API uses opaque handles, explicit ownership and stable status codes. 
 ## Current status
 
 The repository foundation is in place:
-- C17 static/shared library build with CMake;
+- C17 static/shared library build with CMake and libcurl;
+- reusable libcurl HTTP client with redirects, headers, bearer authorization, per-request cookies, persistent cookie sessions, referer, timeouts, bounded response bodies, cancellation and transfer progress;
 - public client lifecycle and configuration API;
 - version and status APIs;
 - core smoke tests, including provider registration and search dispatch;
@@ -40,14 +41,14 @@ The repository foundation is in place:
 - provider compatibility matrix and memory-ownership rules;
 - porting scope, ABI rules and migration milestones.
 
-Provider model and contract foundations are implemented; concrete provider adapters and HTTP transport are not implemented yet. See [docs/PORTING_PLAN.md](docs/PORTING_PLAN.md), [docs/PROVIDER_CONTRACTS.md](docs/PROVIDER_CONTRACTS.md) and [docs/ABI.md](docs/ABI.md).
+Provider model and contract foundations are implemented; concrete provider adapters and HTTP transport are not implemented yet. See [docs/PORTING_PLAN.md](docs/PORTING_PLAN.md), [docs/PROVIDER_CONTRACTS.md](docs/PROVIDER_CONTRACTS.md), [docs/HTTP.md](docs/HTTP.md) and [docs/ABI.md](docs/ABI.md).
 
 ## Build
 
-Requirements: CMake 3.20+ and a C17 compiler.
+Requirements: CMake 3.20+, a C17 compiler, libcurl and platform thread support.
 
 ```sh
-cmake -S . -B build -DPMV_BUILD_TESTS=ON
+cmake -S . -B build -DPMV_BUILD_TESTS=ON -DCMAKE_TOOLCHAIN_FILE=<path-to-vcpkg>/scripts/buildsystems/vcpkg.cmake
 cmake --build build --config Release
 ctest --test-dir build --build-config Release --output-on-failure
 ```

@@ -13,6 +13,7 @@ const char *pmv_status_string(pmv_status status)
         case PMV_ERROR_STORAGE: return "Storage error";
         case PMV_ERROR_CANCELLED: return "Operation cancelled";
         case PMV_ERROR_IO: return "Input/output error";
+        case PMV_ERROR_LIMIT_EXCEEDED: return "Configured limit exceeded";
         default: return "Unknown status";
     }
 }

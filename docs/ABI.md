@@ -45,3 +45,12 @@ Provider handles and metadata views are invalidated when the owning client is de
 
 
 Provider operations are invoked through the pmv_provider_* functions. Media responses are initialized by the library before invoking provider callbacks. On callback failure, the library closes any partially opened response. The host must call pmv_media_response_close exactly once after a successful open. Download paths returned as pmv_string_view are borrowed from the provider and remain valid according to that provider's documented lifetime; callers must copy them before retaining them.
+
+
+## HTTP sessions and cancellation
+
+HTTP clients and sessions are opaque handles. A session belongs to the HTTP client that created it and must be destroyed before that client. A session serializes requests that share its cookie jar. Authorization can be set as a session default or overridden per request.
+
+Cookie jars can be imported/exported as Netscape-format text so the host can persist them in its chosen storage. The C library does not persist credentials automatically.
+
+Cancellation tokens are opaque heap-owned handles. Create and destroy them with the matching API. A token must remain alive for the complete operation and may be cancelled from another thread.
