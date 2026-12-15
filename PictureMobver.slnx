@@ -32,7 +32,6 @@
     <File Path="include/picturemobver/pmv_thumbnail.h" />
     <File Path="include/picturemobver/pmv_viewer_cache.h" />
   </Folder>
-  <Folder Name="/Source/" />
   <Folder Name="/Source/Core/">
     <File Path="src/core/client.c" />
     <File Path="src/core/failure.c" />
@@ -56,6 +55,9 @@
   <Folder Name="/Source/Storage/">
     <File Path="src/storage/sqlite_queue.c" />
     <File Path="src/storage/sqlite_tags.c" />
+  </Folder>
+  <Folder Name="/Desktop UI/">
+    <File Path="src/ui/win32/main.c" />
   </Folder>
   <Folder Name="/Tests/">
     <File Path="tests/core/test_client.c" />
