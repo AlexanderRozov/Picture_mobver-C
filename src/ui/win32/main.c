@@ -20,7 +20,9 @@ static int g_scan_succeeded;
 static pmv_thumbnail_cache *g_thumbnail_cache;
 static pmv_desktop_library_item *g_library_items;
 static size_t g_library_item_count;
-static size_t g_library_item_capacity;\nstatic HANDLE g_scan_thread;\nstatic volatile LONG g_scan_active;
+static size_t g_library_item_capacity;
+static HANDLE g_scan_thread;
+static volatile LONG g_scan_active;
 
 static char *duplicate_string(const char *value)
 {
@@ -199,6 +201,11 @@ static LRESULT CALLBACK window_proc(HWND window, UINT message, WPARAM wparam, LP
     case WM_ERASEBKGND:
         return 1;
     case WM_DESTROY:
+        if (g_scan_thread) {
+            (void)WaitForSingleObject(g_scan_thread, INFINITE);
+            CloseHandle(g_scan_thread);
+            g_scan_thread = NULL;
+        }
         pmv_desktop_ui_shutdown();
         if (g_client) {
             pmv_destroy(g_client);
@@ -294,11 +301,18 @@ int WINAPI wWinMain(HINSTANCE instance, HINSTANCE previous, PWSTR command_line, 
 
         pmv_desktop_ui_end_input();
         ui_status.library_path = g_library_path[0] ? g_library_path : NULL;
-        ui_status.status_text = g_status_text;
-        ui_status.files_found = g_files_found;
-        ui_status.scan_succeeded = g_scan_succeeded;
-        ui_status.library_items = g_library_items;
-        ui_status.library_item_count = g_library_item_count;
+        {
+            int scanning = InterlockedCompareExchange(&g_scan_active, 0, 0) != 0;
+            ui_status.status_text = scanning ? "Scanning folder and generating thumbnails..." : g_status_text;
+            ui_status.files_found = scanning ? 0 : g_files_found;
+            ui_status.scan_succeeded = scanning ? 0 : g_scan_succeeded;
+            ui_status.library_items = scanning ? NULL : g_library_items;
+            ui_status.library_item_count = scanning ? 0 : g_library_item_count;
+        }
+        if (g_scan_thread && WaitForSingleObject(g_scan_thread, 0) == WAIT_OBJECT_0) {
+            CloseHandle(g_scan_thread);
+            g_scan_thread = NULL;
+        }
         pmv_desktop_ui_render(&ui_status, scan_local_folder, NULL);
         Sleep(16);
     }
