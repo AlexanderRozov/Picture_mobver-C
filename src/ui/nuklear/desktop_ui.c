@@ -298,13 +298,13 @@ void pmv_desktop_ui_render(const pmv_desktop_ui_status *status,
 
 void pmv_desktop_ui_shutdown(void)
 {
+    if (g_context)
+        nk_gdi_shutdown();
+    g_context = NULL;
     if (g_font) {
         nk_gdifont_del(g_font);
         g_font = NULL;
     }
-    if (g_context)
-        nk_gdi_shutdown();
-    g_context = NULL;
     if (g_window && g_window_dc) {
         ReleaseDC(g_window, g_window_dc);
         g_window_dc = NULL;
