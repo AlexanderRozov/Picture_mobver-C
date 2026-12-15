@@ -202,8 +202,10 @@ static void draw_library(const pmv_desktop_ui_status *status, pmv_desktop_scan_f
     nk_label_colored(g_context, "Browse and view images stored on your computer.",
         NK_TEXT_LEFT, nk_rgb(139, 151, 171));
     nk_layout_row_dynamic(g_context, 38, 2);
-    if (nk_button_label(g_context, "Choose folder and scan") && on_scan)
+    if (nk_button_label(g_context, "Choose folder and scan") && on_scan) {
         on_scan(user_data);
+        return;
+    }
     nk_label(g_context, count_text, NK_TEXT_RIGHT);
 
     nk_layout_row_dynamic(g_context, 46, 1);
