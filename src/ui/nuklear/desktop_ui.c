@@ -241,10 +241,9 @@ void pmv_desktop_ui_end_input(void)
         nk_input_end(g_context);
 }
 
-void pmv_desktop_ui_handle_event(HWND window, UINT message, WPARAM wparam, LPARAM lparam)
+int pmv_desktop_ui_handle_event(HWND window, UINT message, WPARAM wparam, LPARAM lparam)
 {
-    if (g_context && nk_gdi_handle_event(window, message, wparam, lparam))
-        return;
+    return g_context ? nk_gdi_handle_event(window, message, wparam, lparam) : 0;
 }
 
 void pmv_desktop_ui_render(const pmv_desktop_ui_status *status,
