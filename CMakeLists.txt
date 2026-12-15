@@ -146,12 +146,10 @@ if(WIN32)
         src/ui/win32/main.c
         src/ui/nuklear/desktop_ui.c
         src/ui/nuklear/library_gallery.c
-        src/library/stb_image_impl.c
     )
     target_include_directories(pmv_desktop PRIVATE
         src/ui/nuklear
         ${nuklear_SOURCE_DIR}
-        ${CMAKE_CURRENT_SOURCE_DIR}/third_party/stb
     )
     target_link_libraries(pmv_desktop PRIVATE
         PictureMobver::picturemobver
