@@ -102,20 +102,38 @@ pmv_status pmv_library_scan_directory(const char *directory,const pmv_library_sc
  ctx.on_item=on_item;ctx.on_error=on_error;ctx.user_data=user_data;
  status=scan_directory(&ctx,directory,0);if(out_found)*out_found=ctx.found;return status;
 }
-typedef struct tag_match_context{const char *expected;int found;}tag_match_context;
+typedef struct tag_match_context {
+ const char *expected;
+ int origin;
+ int found;
+} tag_match_context;
 static int match_tag(void *data,const pmv_tag_assignment *assignment){
- tag_match_context *ctx=(tag_match_context*)data;if(contains_ignore_case(assignment->tag_name,ctx->expected))ctx->found=1;return !ctx->found;
+ tag_match_context *ctx=(tag_match_context*)data;
+ if(ctx->origin>=0&&(int)assignment->origin!=ctx->origin)return 1;
+ if(contains_ignore_case(assignment->tag_name,ctx->expected)||
+    (assignment->origin==PMV_TAG_PROVIDER&&contains_ignore_case(assignment->source_id,ctx->expected)))ctx->found=1;
+ return !ctx->found;
+}
+static int has_tag_origin(pmv_tag_store *tags,const char *path,const char *expected,int origin){
+ tag_match_context ctx;
+ if(!tags||!path||!expected||!expected[0])return 0;
+ ctx.expected=expected;ctx.origin=origin;ctx.found=0;
+ (void)pmv_tag_store_visit(tags,path,match_tag,&ctx);return ctx.found;
 }
 static int has_tag(pmv_tag_store *tags,const char *path,const char *expected){
- tag_match_context ctx;if(!tags||!path||!expected||!expected[0])return 0;ctx.expected=expected;ctx.found=0;(void)pmv_tag_store_visit(tags,path,match_tag,&ctx);return ctx.found;
+ return has_tag_origin(tags,path,expected,-1);
 }
 static int match_query_term(const pmv_library_item *item,const char *term,pmv_tag_store *tags){
  if(!strncmp(term,"name:",5))return contains_ignore_case(item->file_name,term+5);
  if(!strncmp(term,"ext:",4)){
   const char *ext=term+4;char buffer[128];size_t n=strlen(ext);
-  if(!n)return 0;if(ext[0]=='.')return equals_ignore_case(item->extension,ext);
-  if(n>=sizeof(buffer))return 0;buffer[0]='.';memcpy(buffer+1,ext,n+1);return equals_ignore_case(item->extension,buffer);
+  if(!n)return 0;
+  if(ext[0]=='.')return equals_ignore_case(item->extension,ext);
+  if(n>=sizeof(buffer))return 0;
+  buffer[0]='.';memcpy(buffer+1,ext,n+1);return equals_ignore_case(item->extension,buffer);
  }
+ if(!strncmp(term,"local:",6))return has_tag_origin(tags,item->full_path,term+6,PMV_TAG_LOCAL);
+ if(!strncmp(term,"source:",7))return has_tag_origin(tags,item->full_path,term+7,PMV_TAG_PROVIDER);
  if(!strncmp(term,"tag:",4))return has_tag(tags,item->full_path,term+4);
  return contains_ignore_case(item->file_name,term)||has_tag(tags,item->full_path,term);
 }
