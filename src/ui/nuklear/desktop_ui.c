@@ -23,7 +23,7 @@
 #if defined(_MSC_VER)
 #pragma warning(pop)
 #endif
-#include "desktop_ui.h"
+#include "desktop_ui.h"\n#include "library_gallery.h"
 
 typedef enum pmv_desktop_page {
     PMV_PAGE_OVERVIEW = 0,
@@ -52,7 +52,7 @@ static HDC g_window_dc;
 static HWND g_window;
 static GLuint g_font_texture;
 static int g_atlas_initialized;
-static pmv_desktop_page g_page = PMV_PAGE_OVERVIEW;
+static pmv_desktop_page g_page = PMV_PAGE_OVERVIEW;\nstatic int g_selected_library_item = -1;
 
 static const struct nk_draw_vertex_layout_element g_vertex_layout[] = {
     { NK_VERTEX_POSITION, NK_FORMAT_FLOAT, NK_OFFSETOF(pmv_vertex, position) },
@@ -197,28 +197,29 @@ static void draw_library(const pmv_desktop_ui_status *status, pmv_desktop_scan_f
     nk_layout_row_dynamic(g_context, 34, 1);
     nk_label(g_context, "Local Library", NK_TEXT_LEFT);
     nk_layout_row_dynamic(g_context, 22, 1);
-    nk_label_colored(g_context, "Browse and index images stored on your computer.", NK_TEXT_LEFT, nk_rgb(139, 151, 171));
+    nk_label_colored(g_context, "Browse and view images stored on your computer.",
+        NK_TEXT_LEFT, nk_rgb(139, 151, 171));
     nk_layout_row_dynamic(g_context, 38, 2);
     if (nk_button_label(g_context, "Choose folder and scan") && on_scan)
         on_scan(user_data);
     nk_label(g_context, count_text, NK_TEXT_RIGHT);
 
-    nk_layout_row_dynamic(g_context, 64, 1);
-    nk_group_begin(g_context, "Selected folder", (nk_flags)NK_WINDOW_BORDER);
+    nk_layout_row_dynamic(g_context, 46, 1);
+    nk_group_begin(g_context, "SelectedFolder", (nk_flags)NK_WINDOW_BORDER);
     nk_layout_row_dynamic(g_context, 22, 1);
-    nk_label(g_context, status && status->library_path ? status->library_path : "Choose a folder to start scanning.",
-        NK_TEXT_LEFT);
+    nk_label(g_context, status && status->library_path ? status->library_path :
+        "Choose a folder to start scanning.", NK_TEXT_LEFT);
     nk_layout_row_dynamic(g_context, 22, 1);
-    nk_label_colored(g_context, status && status->status_text ? status->status_text : "No scan has been started.", NK_TEXT_LEFT, status && status->scan_succeeded ? nk_rgb(111, 190, 145) : nk_rgb(166, 178, 197));
+    nk_label_colored(g_context,
+        status && status->status_text ? status->status_text : "No scan has been started.",
+        NK_TEXT_LEFT, status && status->scan_succeeded ?
+        nk_rgb(111, 190, 145) : nk_rgb(166, 178, 197));
     nk_group_end(g_context);
 
-    nk_layout_row_dynamic(g_context, 26, 1);
-    nk_label(g_context, "Image grid", NK_TEXT_LEFT);
-    nk_layout_row_dynamic(g_context, 120, 1);
-    nk_group_begin(g_context, "LibraryGrid", (nk_flags)NK_WINDOW_BORDER);
-    nk_layout_row_dynamic(g_context, 26, 1);
-    nk_label_colored(g_context, "The thumbnail grid will be connected to the library index in the next UI milestone.", NK_TEXT_LEFT, nk_rgb(139, 151, 171));
-    nk_group_end(g_context);
+    pmv_library_gallery_draw(g_context,
+        status ? (const pmv_desktop_library_item *)status->library_items : NULL,
+        status ? status->library_item_count : 0,
+        &g_selected_library_item);
 }
 
 static void draw_placeholder(const char *title, const char *description)
