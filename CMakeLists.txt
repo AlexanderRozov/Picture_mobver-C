@@ -2,6 +2,7 @@ cmake_minimum_required(VERSION 3.20)
 project(PictureMobverC VERSION 0.1.0 LANGUAGES C)
 
 find_package(CURL REQUIRED)
+find_package(SQLite3 REQUIRED)
 find_package(Threads REQUIRED)
 
 option(PMV_BUILD_TESTS "Build PictureMobver C tests" ON)
@@ -12,7 +13,7 @@ set(CMAKE_C_STANDARD_REQUIRED ON)
 set(CMAKE_C_EXTENSIONS OFF)
 
 set(PMV_SOURCES src/core/client.c src/core/status.c
-    src/core/provider_registry.c src/core/failure.c src/network/http_client.c)
+    src/core/provider_registry.c src/core/failure.c src/network/http_client.c src/storage/sqlite_queue.c)
 
 if(PMV_BUILD_SHARED)
     add_library(picturemobver SHARED ${PMV_SOURCES})
@@ -22,7 +23,7 @@ else()
     target_compile_definitions(picturemobver PUBLIC PMV_STATIC)
 endif()
 
-target_link_libraries(picturemobver PRIVATE CURL::libcurl Threads::Threads)
+target_link_libraries(picturemobver PRIVATE CURL::libcurl SQLite::SQLite3 Threads::Threads)
 
 add_library(PictureMobver::picturemobver ALIAS picturemobver)
 target_include_directories(picturemobver PUBLIC
