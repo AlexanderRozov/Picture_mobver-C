@@ -285,7 +285,7 @@ pmv_status pmv_viewer_sequence_prefetch_ahead(pmv_viewer_sequence *sequence,size
  *out_ready_count=0;sqlite3_mutex_enter(sequence->mutex);
  if(!sequence->has_current){sqlite3_mutex_leave(sequence->mutex);return PMV_ERROR_NOT_INITIALIZED;}
  start=sequence->current_index+1;sqlite3_mutex_leave(sequence->mutex);
- for(i=0;i<count&&start+i<sequence->item_count;++i){
+ for(i=0;i<count&&start<sequence->item_count&&i<sequence->item_count-start;++i){
   pmv_viewer_sequence_entry *item=&sequence->items[start+i];pmv_viewer_media media;
   memset(&media,0,sizeof(media));
   status=pmv_viewer_cache_prefetch(sequence->cache,item->source_id,item->post_id,item->media_index,
