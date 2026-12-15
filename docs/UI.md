@@ -6,17 +6,18 @@ The Windows desktop application is written in C17 and uses:
 
 - **Nuklear** for immediate-mode widgets and layout.
 - **Win32** for the application window, message loop and native folder selection.
-- **GDI** for the initial Nuklear rendering backend.
+- **OpenGL 1.1 / WGL** as a small C rendering backend for Nuklear draw commands.
+- **Win32** message handling translated directly into Nuklear input events.
 - **PictureMobver C ABI** for engine and Local Library operations.
 
 There is no WebView, browser runtime, HTML, CSS, JavaScript, C++/CLI or C++ UI layer.
 
-Nuklear is fetched by CMake from the upstream repository at a pinned commit. Its public-domain/MIT dual license is documented in the upstream repository. The GDI backend is taken from Nuklear's demo backend and linked with the Windows GDI libraries.
+Nuklear is fetched by CMake from the upstream repository at a pinned commit. Its public-domain/MIT dual license is documented in the upstream repository. The application owns its OpenGL context and translates Nuklear's draw-command stream into OpenGL 1.1 textured triangles. No Nuklear demo backend or GDI drawing API is used. Win32/WGL still uses the Windows pixel-format and buffer-swap entry points required to create and present an OpenGL surface.
 
 ## Boundaries
 
 - `src/ui/win32/main.c` owns the Win32 window, application lifetime, engine client and native folder picker.
-- `src/ui/nuklear/desktop_ui.c` owns the Nuklear context, theme, navigation and view rendering.
+- `src/ui/nuklear/desktop_ui.c` owns the Nuklear context, theme, navigation, Win32 input translation, font atlas, OpenGL context and draw-command renderer.
 - `src/ui/nuklear/desktop_ui.h` is the small boundary between the Win32 host and the Nuklear view.
 - `include/picturemobver/*.h` remains the only interface between the desktop client and the engine.
 
@@ -31,7 +32,7 @@ The first shell contains:
 - Gallery, Downloads, Tags and Settings navigation placeholders.
 - Dark theme and a responsive workspace layout.
 
-The current scan runs synchronously on the UI thread. This is intentionally a first integration step; move long-running scans to a worker and marshal progress/results back to the UI thread before using it for very large folders.
+The OpenGL backend uses Nuklear exclusively for widgets, layout, focus and input state; OpenGL is only the rasterization layer. The current scan runs synchronously on the UI thread. This is intentionally a first integration step; move long-running scans to a worker and marshal progress/results back to the UI thread before using it for very large folders.
 
 The Local Library page currently reports the number of discovered files. Thumbnail grid rendering, virtualized item presentation, original-image viewing, duplicate review, gallery providers and download queue controls are not connected to the UI yet.
 
