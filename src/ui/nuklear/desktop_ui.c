@@ -41,6 +41,7 @@ static struct nk_buffer g_vertices;
 static struct nk_buffer g_elements;
 static struct nk_draw_null_texture g_null_texture;
 static HGLRC g_gl_context;
+static HDC g_window_dc;
 static HWND g_window;
 static GLuint g_font_texture;
 static int g_atlas_initialized;
@@ -233,10 +234,10 @@ static void draw_placeholder(const char *title, const char *description)
 static int initialize_opengl(HWND window)
 {
     PIXELFORMATDESCRIPTOR format;
-    HDC dc = GetDC(window);
     int pixel_format;
 
-    if (!dc)
+    g_window_dc = GetDC(window);
+    if (!g_window_dc)
         return 0;
 
     ZeroMemory(&format, sizeof(format));
@@ -249,19 +250,21 @@ static int initialize_opengl(HWND window)
     format.cDepthBits = 0;
     format.iLayerType = PFD_MAIN_PLANE;
 
-    pixel_format = ChoosePixelFormat(dc, &format);
-    if (!pixel_format || !SetPixelFormat(dc, pixel_format, &format)) {
-        ReleaseDC(window, dc);
+    pixel_format = ChoosePixelFormat(g_window_dc, &format);
+    if (!pixel_format || !SetPixelFormat(g_window_dc, pixel_format, &format)) {
+        ReleaseDC(window, g_window_dc);
+        g_window_dc = NULL;
         return 0;
     }
 
-    g_gl_context = wglCreateContext(dc);
-    if (!g_gl_context || !wglMakeCurrent(dc, g_gl_context)) {
+    g_gl_context = wglCreateContext(g_window_dc);
+    if (!g_gl_context || !wglMakeCurrent(g_window_dc, g_gl_context)) {
         if (g_gl_context) {
             wglDeleteContext(g_gl_context);
             g_gl_context = NULL;
         }
-        ReleaseDC(window, dc);
+        ReleaseDC(window, g_window_dc);
+        g_window_dc = NULL;
         return 0;
     }
 
@@ -269,7 +272,6 @@ static int initialize_opengl(HWND window)
     glEnable(GL_TEXTURE_2D);
     glEnable(GL_BLEND);
     glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
-    ReleaseDC(window, dc);
     return 1;
 }
 
@@ -480,8 +482,6 @@ void pmv_desktop_ui_render(const pmv_desktop_ui_status *status,
     RECT client;
     float width;
     float height;
-    HDC dc;
-
     if (!g_context || !g_window || !g_gl_context)
         return;
 
@@ -524,14 +524,10 @@ void pmv_desktop_ui_render(const pmv_desktop_ui_status *status,
     }
     nk_end(g_context);
 
-    dc = GetDC(g_window);
-    if (dc) {
-        glClearColor(18.0f / 255.0f, 21.0f / 255.0f, 28.0f / 255.0f, 1.0f);
-        glClear(GL_COLOR_BUFFER_BIT);
-        render_draw_commands((int)width, (int)height);
-        SwapBuffers(dc);
-        ReleaseDC(g_window, dc);
-    }
+    glClearColor(18.0f / 255.0f, 21.0f / 255.0f, 28.0f / 255.0f, 1.0f);
+    glClear(GL_COLOR_BUFFER_BIT);
+    render_draw_commands((int)width, (int)height);
+    SwapBuffers(g_window_dc);
     nk_clear(g_context);
 }
 
@@ -556,6 +552,10 @@ void pmv_desktop_ui_shutdown(void)
         wglMakeCurrent(NULL, NULL);
         wglDeleteContext(g_gl_context);
         g_gl_context = NULL;
+    }
+    if (g_window && g_window_dc) {
+        ReleaseDC(g_window, g_window_dc);
+        g_window_dc = NULL;
     }
     g_window = NULL;
 }
