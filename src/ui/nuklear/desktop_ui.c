@@ -275,8 +275,6 @@ int pmv_desktop_ui_initialize(HWND window)
     int width;
     int height;
     struct nk_font *font;
-    HDC dc;
-
     g_window = window;
     if (!initialize_opengl(window))
         return 0;
@@ -316,10 +314,6 @@ int pmv_desktop_ui_initialize(HWND window)
     nk_buffer_init_default(&g_elements);
     nk_style_from_table(g_context, g_theme);
 
-    dc = GetDC(window);
-    if (dc) {
-        ReleaseDC(window, dc);
-    }
     return 1;
 }
 
@@ -451,8 +445,6 @@ static void render_draw_commands(int width, int height)
     glEnableClientState(GL_VERTEX_ARRAY);
     glEnableClientState(GL_TEXTURE_COORD_ARRAY);
     glEnableClientState(GL_COLOR_ARRAY);
-    glBindBuffer(GL_ARRAY_BUFFER, 0);
-    glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, 0);
     glVertexPointer(2, GL_FLOAT, sizeof(pmv_vertex),
         (const char *)nk_buffer_memory(&g_vertices) + offsetof(pmv_vertex, position));
     glTexCoordPointer(2, GL_FLOAT, sizeof(pmv_vertex),
